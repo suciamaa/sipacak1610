@@ -3,7 +3,7 @@
    Primer   : orange        #F26A1B   (aksi utama)
    Aksen    : kuning‑orange #E9A22B   (garis & highlight halus)
    Sekunder : hijau         #1F8A62   (status & aksi pendukung)
-   Jangkar  : espresso      #261C16
+   Jangkar  : espresso      #4E3626
    Prinsip  : permukaan lega, kontras tenang, border tipis, bayangan nyaris
               tak terlihat, judul serif. Warna dipakai hemat.
    ========================================================================== */
@@ -12,7 +12,7 @@
   --y-50:#FFF9EA; --y-100:#FBEFCF; --y-400:#E9A22B; --y-600:#9A6A0B;
   --g-50:#EEF8F3; --g-100:#D8EFE3; --g-500:#1F8A62; --g-600:#17714F; --g-700:#115A3F;
   --ink:#261C16; --ink-2:#5A4C41; --ink-3:#8C7E72; --bg:#FBF8F4; --bd:#ECE3D9; --bd-2:#F4EEE6;
-  --espresso:#261C16; --espresso-2:#3A2B21;
+  --espresso:#4E3626; --espresso-2:#6B4A33;
   --r:14px; --r-sm:10px;
   --sh:0 1px 2px rgba(38,28,22,.04),0 4px 14px -8px rgba(38,28,22,.10);
   --sh-md:0 2px 6px rgba(38,28,22,.05),0 16px 32px -16px rgba(38,28,22,.22);

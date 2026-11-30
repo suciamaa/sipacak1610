@@ -1,0 +1,820 @@
+/* ==========================================================================
+   SIPACAK · UI FIX  (dimuat PALING AKHIR — setelah sipacak-theme.css)
+
+   Tujuan
+   1. Semua ikon terbaca: pasangan warna ikon + latar SELALU dari token di
+      bawah (kontras sudah dihitung, minimal 4.5:1 — melebihi syarat ikon 3:1).
+   2. Form progress (.pf / .pf-panel), penugasan (create/edit), dan halaman
+      petugas memakai satu bahasa visual: oranye (aksi), hijau (status),
+      espresso (jangkar), krem (permukaan).
+
+   Kenapa file ini ada
+   Sebelumnya ada 10 stylesheet yang saling menimpa dengan !important. Contoh
+   bug: `.pf .pf-pin{background:oranye!important}` memberi latar oranye pada
+   <i> ikon pin yang warna glyph-nya juga oranye → ikon "hilang".
+   Di sini semua pasangan warna ikon didefinisikan ulang di satu tempat.
+
+   CATATAN SPESIFISITAS: semua selector diawali `:root:root body` (+2 class) supaya
+   menang atas aturan lama seperti `.petugas-app .pf-btn-primary` (2 class, !important).
+   `html body` TIDAK cukup karena hanya menambah bobot elemen, bukan class.
+
+   Pasangan warna (rasio kontras):
+     espresso #4E3626 / amber  #FFD28A  7.89
+     oranye   #C2560E / putih  #FFFFFF  4.53
+     soft     #FFF0E2 / tua    #9A430A  5.91
+     hijau    #EAF6F0 / tua    #17714F  5.39
+     kuning   #FFF3D1 / tua    #7A5200  6.26
+     merah    #FCEFED / tua    #B3261E  5.82
+     netral   #FFFFFF / #6B5A4C 6.58   ·  krem #FBF8F4 / #7F6F61 4.56
+   ========================================================================== */
+
+:root{
+  --uf-espresso:#4E3626; --uf-espresso-2:#6B4A33; --uf-amber:#FFD28A;
+  --uf-o:#C2560E;        --uf-o-h:#A8450C;        --uf-o-ink:#9A430A;
+  --uf-o-soft:#FFF0E2;   --uf-o-line:#EBC9A5;
+  --uf-g:#1F7A55;        --uf-g-ink:#17714F;      --uf-g-soft:#EAF6F0; --uf-g-line:#BFE0CF;
+  --uf-y-ink:#7A5200;    --uf-y-soft:#FFF3D1;
+  --uf-r-ink:#B3261E;    --uf-r-soft:#FCEFED;     --uf-r-line:#F0C4BE;
+  --uf-ink:#2D241C;      --uf-ink-2:#5A4C41;      --uf-ico:#6B5A4C;    --uf-ico-muted:#7F6F61;
+  --uf-line:#ECE3D9;     --uf-line-2:#F4EEE6;     --uf-cream:#FDFAF6;  --uf-bg:#FBF8F4;
+}
+
+/* ==========================================================================
+   1. ATURAN DASAR IKON
+   ========================================================================== */
+/* <i class="bi"> adalah glyph, bukan kotak: tidak boleh punya latar/bingkai
+   sendiri. Ini yang mencegah "warna ikon = warna latar". */
+:root:root body:not(.auth-body) i.bi{
+  background:none!important;background-color:transparent!important;background-image:none!important;
+  border:0!important;box-shadow:none!important;line-height:1;
+}
+/* Pengecualian sah: <i> yang memang berfungsi sebagai chip (dengan pasangan aman) */
+:root:root body .petugas-app .pt-summary-heading i.bi,
+:root:root body.petugas-app .pt-summary-heading i.bi{
+  background:var(--uf-o-soft)!important;color:var(--uf-o-ink)!important;
+}
+/* Ikon di dalam tombol/tautan selalu mengikuti warna teksnya */
+:root:root body .btn i.bi,:root:root body .pt-btn i.bi,:root:root body .pt-filter-submit i.bi,
+:root:root body .pf-btn-primary i.bi,:root:root body .pf-btn-outline i.bi,:root:root body .pf-btn-ghost i.bi,
+:root:root body .back-link i.bi,:root:root body .progress-back-button i.bi,:root:root body .admin-topbar-logout i.bi,
+:root:root body .profile-logout i.bi,:root:root body summary.btn i.bi{color:inherit!important}
+
+/* ==========================================================================
+   2. CHIP IKON (kotak berisi ikon) — satu sistem
+   ========================================================================== */
+/* 2a. GELAP: espresso + amber */
+:root:root body .app-navbar .app-brand-mark,
+:root:root body .app-navbar .profile-avatar,
+:root:root body.petugas-app .app-navbar .profile-trigger .profile-avatar,
+:root:root body.petugas-app .navbar.app-navbar .profile-menu .profile-avatar,
+:root:root body .admin-topbar .admin-brand-mark,
+:root:root body .pf .pf-hero-icon,
+:root:root body .pf .pf-date-icon,
+:root:root body .pf .pf-round{
+  background:var(--uf-espresso)!important;background-image:none!important;
+  color:var(--uf-amber)!important;border:0!important;box-shadow:none!important;
+}
+:root:root body .app-navbar .app-brand-mark i.bi,
+:root:root body .app-navbar .profile-avatar i.bi,
+:root:root body.petugas-app .app-navbar .profile-trigger .profile-avatar i.bi,
+:root:root body .admin-topbar .admin-brand-mark i.bi,
+:root:root body .pf .pf-hero-icon i.bi,:root:root body .pf .pf-date-icon i.bi,:root:root body .pf .pf-round i.bi{color:inherit!important}
+
+/* 2b. TERANG (soft): latar pucat + ikon tua */
+:root:root body .progress-history-icon,
+:root:root body .empty-state-icon,
+:root:root body .assignment-step,
+:root:root body .kd-ico.is-orange,
+:root:root body .admin-feature-icon.feature-orange,
+:root:root body .mon-role-icon.role-supervisor{
+  background:var(--uf-o-soft)!important;color:var(--uf-o-ink)!important;
+}
+:root:root body .kd-ico.is-green,
+:root:root body .admin-feature-icon.feature-green,
+:root:root body .mon-role-icon.role-pml{
+  background:var(--uf-g-soft)!important;color:var(--uf-g-ink)!important;
+}
+:root:root body .kd-ico.is-yellow{background:var(--uf-y-soft)!important;color:var(--uf-y-ink)!important}
+/* default .mon-role-icon (PPL/lainnya) */
+:root:root body .mon-role-icon:not(.role-pml):not(.role-supervisor){
+  background:var(--uf-o-soft)!important;color:var(--uf-o-ink)!important;
+}
+:root:root body .kd-ico i.bi,:root:root body .progress-history-icon i.bi,:root:root body .empty-state-icon i.bi,
+:root:root body .mon-role-icon i.bi,:root:root body .admin-feature-icon i.bi{color:inherit!important}
+
+/* 2c. Ikon polos (tanpa chip) — warna eksplisit di atas latar yang diketahui */
+:root:root body .mon-ico-miss{color:var(--uf-ico-muted)!important}
+:root:root body .mon-note>i.bi{color:var(--uf-o-ink)!important}
+:root:root body .admin-lpd-empty i.bi{color:var(--uf-ico-muted)!important}
+:root:root body .petugas-app .progress-assignment-meta i.bi{color:var(--uf-o-ink)!important}
+:root:root body .petugas-app .pt-hero-note i.bi{color:var(--uf-g-ink)!important}
+:root:root body .petugas-app .pt-search-wrap>i.bi{color:var(--uf-o-ink)!important}
+:root:root body .admin-topbar-user i.bi{color:var(--uf-g-ink)!important}
+:root:root body .admin-topbar-date i.bi{color:var(--uf-ico)!important}
+:root:root body .assignment-summary i.bi{color:var(--uf-o-ink)!important}
+:root:root body .staff-dropdown-label i.bi{color:var(--uf-o-ink)!important}
+:root:root body .staff-dropdown-chevron{color:var(--uf-ico)!important}
+:root:root body .staff-search-wrap>i.bi{color:var(--uf-ico-muted)!important}
+
+/* 2d. Centang pilihan petugas: kotak kosong → oranye penuh + centang putih */
+:root:root body .staff-option-check{border:1.5px solid #B5A698!important;background:#fff!important;color:transparent!important}
+:root:root body .staff-checkbox:checked+.staff-option-check{background:var(--uf-o)!important;border-color:var(--uf-o)!important;color:#fff!important}
+:root:root body .staff-checkbox:checked+.staff-option-check i.bi{color:#fff!important}
+:root:root body .staff-option:has(.staff-checkbox:focus-visible){outline:2px solid var(--uf-o)!important;outline-offset:2px}
+:root:root body .staff-option:has(.staff-checkbox:checked){background:var(--uf-o-soft)!important;border-color:var(--uf-o)!important}
+
+/* 2e. Lightbox foto monitoring: genz.css memaksa .modal-content putih (!important)
+   sehingga ikon/keterangan putih di atas putih. Kembalikan latar gelapnya. */
+:root:root body .modal-content.mon-lightbox{background:#0B1A2A!important;color:#fff!important;border:0!important}
+:root:root body .mon-lightbox .mon-lightbox-bar,:root:root body .mon-lightbox .mon-lightbox-caption,:root:root body .mon-lightbox .mon-lightbox-count{color:#fff!important}
+:root:root body .mon-lb-nav{background:rgba(255,255,255,.2)!important;color:#fff!important}
+:root:root body .mon-lb-nav:hover{background:rgba(255,255,255,.34)!important}
+
+/* ==========================================================================
+   3. PALET AKSI TERPADU (tombol)  —  oranye = primer, krem/oranye-tua = sekunder
+   ========================================================================== */
+:root:root body:not(.auth-body) .btn-primary,
+:root:root body .petugas-app .btn-primary,
+:root:root body .pf-btn-primary,
+:root:root body .petugas-app .pt-btn,
+:root:root body .petugas-app .pt-filter-submit,
+:root:root body .petugas-app .progress-create-button{
+  background:var(--uf-o)!important;border-color:var(--uf-o)!important;color:#fff!important;
+}
+:root:root body:not(.auth-body) .btn-primary:hover,
+:root:root body .petugas-app .btn-primary:hover,
+:root:root body .pf-btn-primary:hover,
+:root:root body .petugas-app .pt-btn:hover,
+:root:root body .petugas-app .pt-filter-submit:hover,
+:root:root body .petugas-app .progress-create-button:hover{
+  background:var(--uf-o-h)!important;border-color:var(--uf-o-h)!important;color:#fff!important;filter:none;
+}
+/* "Outline primary" dulu biru (theme.css) → sekarang oranye-tua agar senada */
+:root:root body:not(.auth-body) .btn-outline-primary,
+:root:root body .petugas-app .btn-outline-primary,
+:root:root body .petugas-app .progress-row-actions .btn-outline-primary,
+:root:root body .pf-btn-outline,
+:root:root body .back-link,
+:root:root body .petugas-app .progress-back-button,
+:root:root body .petugas-app .btn-add-documentation{
+  background:#fff!important;color:var(--uf-o-ink)!important;border:1px solid var(--uf-o-line)!important;
+}
+:root:root body:not(.auth-body) .btn-outline-primary:hover,
+:root:root body .petugas-app .btn-outline-primary:hover,
+:root:root body .petugas-app .progress-row-actions .btn-outline-primary:hover,
+:root:root body .pf-btn-outline:hover,
+:root:root body .back-link:hover,
+:root:root body .petugas-app .progress-back-button:hover{
+  background:var(--uf-o-soft)!important;border-color:var(--uf-o)!important;color:var(--uf-o-ink)!important;
+}
+:root:root body .back-link{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:10px;font-weight:700;text-decoration:none}
+:root:root body:not(.auth-body) .btn-outline-secondary{background:#fff!important;color:var(--uf-ink-2)!important;border-color:#D8CCBE!important}
+:root:root body:not(.auth-body) .btn-outline-secondary:hover{background:var(--uf-cream)!important;color:var(--uf-ink)!important;border-color:#BFAF9E!important}
+:root:root body:not(.auth-body) .btn-outline-danger,
+:root:root body .petugas-app .progress-row-actions .btn-outline-danger{background:#fff!important;color:var(--uf-r-ink)!important;border-color:var(--uf-r-line)!important}
+:root:root body:not(.auth-body) .btn-outline-danger:hover,
+:root:root body .petugas-app .progress-row-actions .btn-outline-danger:hover{background:var(--uf-r-soft)!important;border-color:var(--uf-r-ink)!important;color:var(--uf-r-ink)!important}
+:root:root body:not(.auth-body) .btn:disabled,:root:root body:not(.auth-body) .btn.disabled{opacity:.5}
+:root:root body .petugas-app .btn-download-lpd{background:var(--uf-g)!important;border-color:var(--uf-g)!important;color:#fff!important}
+:root:root body .petugas-app .btn-download-kwitansi{background:var(--uf-o)!important;border-color:var(--uf-o)!important;color:#fff!important}
+:root:root body .petugas-app .btn-download-pdf{background:var(--uf-espresso)!important;border-color:var(--uf-espresso)!important;color:#fff!important}
+/* Kontrol pilihan (checkbox/radio): satu warna, oranye */
+:root:root body .form-check-input:checked{background-color:var(--uf-o)!important;border-color:var(--uf-o)!important}
+:root:root body .form-check-input:focus{box-shadow:0 0 0 3px rgba(194,86,14,.2)!important;border-color:var(--uf-o)!important}
+
+/* ==========================================================================
+   4. HALAMAN PETUGAS  (dashboard + riwayat progress + dokumen)
+   ========================================================================== */
+:root:root body .petugas-app .app-navbar .profile-trigger{border-color:var(--uf-line)!important}
+:root:root body .petugas-app .app-navbar .profile-trigger:hover{border-color:var(--uf-o-line)!important}
+:root:root body .petugas-app .progress-history-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+:root:root body .petugas-app .progress-history-table thead th{background:var(--uf-cream)!important;color:var(--uf-ink-2)!important;border-bottom:1px solid var(--uf-line)!important}
+:root:root body .petugas-app .progress-history-table tbody tr:hover td{background:#FFFBF6!important}
+:root:root body .petugas-app .progress-assignment-meta span:not(.progress-meta-divider){display:inline-flex;align-items:center;gap:7px}
+:root:root body .petugas-app .progress-row-actions .btn{min-height:34px;padding:0 12px;font-size:.8rem}
+:root:root body .petugas-app .empty-state{background:transparent}
+:root:root body .petugas-app .pt-empty i.bi{color:var(--uf-o-ink)!important}
+:root:root body .petugas-app .pt-meta i.bi{color:var(--uf-ico)!important}
+:root:root body .petugas-app .pt-item i.bi{color:inherit}
+
+/* ==========================================================================
+   5. PENUGASAN (create + edit)
+   ========================================================================== */
+:root:root body .assignment-builder-card{border:1px solid var(--uf-line)!important;border-radius:18px!important}
+:root:root body .assignment-group{background:var(--uf-cream)!important;border:1px solid var(--uf-line)!important;border-radius:16px!important}
+:root:root body .assignment-step{width:34px;height:34px;border-radius:11px;font-weight:800;flex:none}
+:root:root body .staff-dropdown-toggle{background:#fff!important;border:1.5px solid var(--uf-line)!important;color:var(--uf-ink)!important;min-height:48px}
+:root:root body .staff-dropdown-toggle:hover,
+:root:root body .staff-dropdown.is-open .staff-dropdown-toggle{border-color:var(--uf-o)!important;box-shadow:0 0 0 3px rgba(194,86,14,.12)!important}
+:root:root body .staff-dropdown-count{background:var(--uf-line-2)!important;color:var(--uf-ink-2)!important}
+:root:root body .staff-dropdown-menu{border:1px solid var(--uf-line)!important;background:#fff!important}
+:root:root body .staff-search{border:1.5px solid var(--uf-line)!important;color:var(--uf-ink)!important;background:#fff!important}
+:root:root body .staff-search:focus{border-color:var(--uf-o)!important;box-shadow:0 0 0 3px rgba(194,86,14,.14)!important}
+:root:root body .staff-option{background:#fff!important;border:1px solid var(--uf-line)!important}
+:root:root body .staff-option:hover{background:#FFFAF5!important;border-color:var(--uf-o-line)!important}
+:root:root body .staff-option-info strong{color:var(--uf-ink)!important}
+:root:root body .staff-option-info small{color:var(--uf-ico-muted)!important}
+:root:root body .assignment-summary{background:#FFF6EC!important;border:1px solid #F6E1CB;color:var(--uf-ink-2)!important;align-items:flex-start;gap:8px}
+:root:root body .assignment-summary i.bi{margin-top:2px}
+:root:root body .remove-assignment-group{width:38px;min-width:38px;padding:0!important}
+:root:root body .alert-info{background:var(--uf-o-soft)!important;border-color:var(--uf-o-line)!important;color:var(--uf-o-ink)!important}
+:root:root body .alert-info i.bi{color:var(--uf-o-ink)!important}
+
+/* ==========================================================================
+   6. FORM PROGRESS  (.pf / .pf-panel)  —  create & edit
+   ========================================================================== */
+/* 6a. Token form → palet hangat (progress-form.css memakai var(--pf-*)) */
+:root:root body .pf{
+  --pf-primary:var(--uf-o); --pf-primary-d:var(--uf-o-ink); --pf-primary-soft:var(--uf-o-soft);
+  --pf-ink:var(--uf-ink); --pf-ink-2:var(--uf-ink-2); --pf-mute:var(--uf-ico-muted);
+  --pf-line:var(--uf-line); --pf-orange:var(--uf-o); --pf-orange-soft:var(--uf-o-soft);
+  --pf-danger:var(--uf-r-ink); --pf-card-line:#EBDDCB;
+  --pf-border:var(--uf-line); --pf-soft:var(--uf-cream); --pf-text:var(--uf-ink); --pf-muted:var(--uf-ico-muted);
+}
+/* 6b. Kerangka */
+:root:root body .pf{max-width:1180px;margin-inline:auto}
+:root:root body .pf .pf-crumbs{color:var(--uf-ico-muted)}
+:root:root body .pf .pf-crumbs a{color:var(--uf-o-ink)!important}
+:root:root body .pf .pf-crumbs a:first-child i.bi{color:var(--uf-o-ink)!important}
+:root:root body .pf .pf-hero{background:linear-gradient(120deg,#FFF3E5,#fff 75%)!important;border:1px solid #F0DDC9!important}
+:root:root body .pf .pf-hero h1{color:var(--uf-ink)!important}
+:root:root body .pf .pf-hero p{color:var(--uf-ink-2)!important}
+:root:root body .pf .pf-panel{
+  background:#fff!important;border:1px solid var(--uf-line)!important;border-radius:18px!important;
+  padding:22px 24px 14px!important;box-shadow:0 1px 2px rgba(78,54,38,.05),0 14px 30px -22px rgba(78,54,38,.28)!important;
+}
+/* 6c. Tanggal */
+:root:root body .pf .pf-date{align-items:flex-start;gap:14px;margin-bottom:16px}
+:root:root body .pf .pf-date-icon{width:46px;height:46px;border-radius:12px;font-size:1.25rem;margin-top:22px}
+:root:root body .pf .pf-date-field label{color:var(--uf-ink-2)!important}
+/* 6d. Banner "SLS / BS yang Dikunjungi" */
+:root:root body .pf .pf-banner{background:var(--uf-espresso)!important;color:#fff!important;border-left:4px solid var(--uf-o)!important;border-radius:12px!important;padding:13px 18px;font-family:inherit!important}
+:root:root body .pf .pf-banner i.bi{color:var(--uf-amber)!important}
+/* 6e. Kartu SLS */
+:root:root body .pf .pf-card{background:#fff!important;border:1px solid var(--pf-card-line)!important;border-radius:14px!important;overflow:hidden;box-shadow:none!important}
+:root:root body .pf .pf-card-head{background:var(--uf-cream)!important;border-bottom:1px solid var(--pf-card-line)!important;padding:10px 14px}
+:root:root body .pf .pf-card-title{color:var(--uf-ink)!important}
+:root:root body .pf .pf-num,:root:root body .pf .pf-step-no{background:var(--uf-o)!important;color:#fff!important;border:0!important;box-shadow:none!important}
+:root:root body .pf .pf-title-text em{color:var(--uf-ink-2)}
+:root:root body .pf .pf-title-text em::before{color:var(--uf-o)}
+:root:root body .pf .pf-card-body{padding:16px 20px 18px}
+/* Tombol ikon kartu: hapus = merah lembut, ciutkan = putih. Keduanya terbaca. */
+:root:root body .pf .pf-icon-btn{background:#fff!important;color:var(--uf-ico)!important;border:1px solid var(--uf-line)!important;border-radius:10px!important;width:34px;height:34px}
+:root:root body .pf .pf-icon-btn:hover{background:var(--uf-o-soft)!important;color:var(--uf-o-ink)!important;border-color:var(--uf-o-line)!important}
+:root:root body .pf .pf-icon-btn.pf-icon-danger{background:var(--uf-r-soft)!important;color:var(--uf-r-ink)!important;border-color:var(--uf-r-line)!important}
+:root:root body .pf .pf-icon-btn.pf-icon-danger:hover{background:#F9DDD9!important;color:#8A1C16!important;border-color:var(--uf-r-ink)!important}
+:root:root body .pf .pf-icon-btn i.bi{color:inherit!important}
+/* 6f. Bagian dalam kartu: tidak ada lagi bercak krem bertumpuk */
+:root:root body .pf .pf-block,
+:root:root body .pf [class*="pf-activity"],
+:root:root body .pf .pf-detail,
+:root:root body .pf .pf-sub{background:transparent!important;background-color:transparent!important;border-color:var(--uf-line)}
+:root:root body .pf .pf-block-activities{border-top:1px solid var(--uf-line)!important}
+/* Judul seksi + ikon pin  (BUG UTAMA: dulu pin = oranye di atas oranye) */
+:root:root body .pf .pf-h2{color:var(--uf-ink)!important}
+:root:root body .pf .pf-pin,:root:root body .pf i.bi.pf-pin{background:none!important;color:var(--uf-o)!important;font-size:1.15rem}
+:root:root body .pf .pf-h2-bar{color:var(--uf-ink)!important}
+:root:root body .pf .pf-h2-bar::before{background:var(--uf-o)!important}
+:root:root body .pf .pf-h2-title{color:var(--uf-ink)!important}
+/* Grid wilayah: 4 kolom bila ada Sub-SLS, tidak ada lagi kolom "yatim" di baris kedua */
+:root:root body .pf .pf-grid-3{gap:12px 18px}
+:root:root body .pf .pf-grid-3:has([data-sub-field]){grid-template-columns:repeat(4,minmax(0,1fr))}
+:root:root body .pf .pf-field label{color:var(--uf-ink-2)!important;font-weight:600;font-size:.82rem;margin-bottom:5px}
+:root:root body .pf .form-control,:root:root body .pf .form-select{border:1.5px solid var(--uf-line)!important;border-radius:10px!important;background-color:#fff!important;color:var(--uf-ink)!important}
+:root:root body .pf .form-select:disabled,:root:root body .pf .form-control:disabled{background-color:var(--uf-line-2)!important;color:var(--uf-ink-2)!important;opacity:1}
+:root:root body .pf .form-control:focus,:root:root body .pf .form-select:focus{border-color:var(--uf-o)!important;box-shadow:0 0 0 3px rgba(194,86,14,.14)!important}
+:root:root body .pf .pf-opt{background:var(--uf-line-2)!important;color:var(--uf-ink-2)!important}
+:root:root body .pf .pf-activity-help,:root:root body .pf .pf-hint{color:var(--uf-ink-2)!important}
+:root:root body .pf .pf-counter{color:var(--uf-ico-muted)}
+:root:root body .pf .pf-counter.is-ok{color:var(--uf-g-ink)}
+:root:root body .pf .pf-error{color:var(--uf-r-ink)!important}
+/* Langkah kegiatan */
+:root:root body .pf .pf-step-body h3{color:var(--uf-ink)}
+:root:root body .pf .pf-kegiatan-item{background:var(--uf-cream)!important;border:1px solid var(--uf-line)!important;border-radius:12px}
+:root:root body .pf .pf-kegiatan-item-head{color:var(--uf-ink)}
+/* Output kegiatan: terpilih = oranye lembut (sama dengan pilihan petugas) */
+:root:root body .pf .pf-output-option{background:var(--uf-cream)!important;border:1px solid var(--uf-line)!important}
+:root:root body .pf .pf-output-option:has(input:checked){background:var(--uf-o-soft)!important;border-color:var(--uf-o)!important}
+:root:root body .pf .pf-output-check input{accent-color:var(--uf-o)}
+:root:root body .pf .pf-output-unit{color:var(--uf-ink-2)}
+/* Permasalahan / solusi / dokumentasi */
+:root:root body .pf .pf-issue{background:transparent!important;border:0!important;border-top:1px solid var(--uf-line)!important;border-radius:0!important;box-shadow:none!important;margin-top:6px}
+:root:root body .pf .pf-round{width:44px;height:44px;border-radius:12px!important;font-size:1.2rem}
+/* Dokumentasi foto — buang sisa biru */
+:root:root body .pf .documentation-section{background:var(--uf-cream)!important;border:1px solid var(--uf-line)!important}
+:root:root body .pf .documentation-head .eyebrow{color:var(--uf-o-ink)!important}
+:root:root body .pf .documentation-head p{color:var(--uf-ink-2)}
+:root:root body .pf .documentation-row{background:#fff!important;border:1px solid var(--uf-line)!important}
+:root:root body .pf .documentation-preview{background:var(--uf-cream)!important;border:1px dashed #D9C8B5!important;color:var(--uf-ico)!important}
+:root:root body .pf .documentation-file-wrap{border:1.5px solid var(--uf-line);background:#fff;color:var(--uf-ink)}
+:root:root body .pf .documentation-file-wrap:hover{border-color:var(--uf-o);background:#fff}
+:root:root body .pf .documentation-choose-button{background:var(--uf-o-soft);border:1px solid var(--uf-o-line);color:var(--uf-o-ink)}
+:root:root body .pf .documentation-file-name{color:var(--uf-ink)}
+:root:root body .pf .doc-camera-btn{background:var(--uf-espresso)!important;color:#fff!important}
+:root:root body .pf .btn-add-documentation{background:#fff!important;border:1.5px dashed var(--uf-o)!important;color:var(--uf-o-ink)!important}
+:root:root body .pf .btn-add-documentation:hover{background:var(--uf-o-soft)!important;color:var(--uf-o-ink)!important}
+:root:root body .pf .documentation-remove{background:#fff!important;color:var(--uf-r-ink)!important;border-color:var(--uf-r-line)!important}
+:root:root body .pf .documentation-remove:hover{background:var(--uf-r-soft)!important}
+:root:root body .pf .doc-map-link{color:var(--uf-o-ink)!important;text-decoration:underline}
+/* Tombol bawah form */
+:root:root body .pf .pf-add .pf-btn-outline,:root:root body .pf .pf-add-kegiatan{background:#fff!important;color:var(--uf-o-ink)!important;border:1.5px solid var(--uf-o-line)!important}
+:root:root body .pf .pf-btn-ghost{background:#fff!important;color:var(--uf-ink-2)!important;border:1px solid #D8CCBE!important}
+:root:root body .pf .pf-btn-ghost:hover{background:var(--uf-cream)!important;color:var(--uf-ink)!important}
+:root:root body .pf .pf-btn-primary{box-shadow:0 10px 20px -14px rgba(168,69,12,.9)!important}
+:root:root body .pf .pf-actions{border-top:1px solid var(--uf-line)}
+
+/* ==========================================================================
+   7. RESPONSIF
+   ========================================================================== */
+@media (max-width:991.98px){
+  :root:root body .pf .pf-grid-3,:root:root body .pf .pf-grid-3:has([data-sub-field]){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  :root:root body .pf .pf-banner{padding:10px 14px;font-size:.95rem;border-radius:10px!important}
+  :root:root body .pf .pf-kegiatan-item:only-child{padding:0!important;border:0!important;background:transparent!important;border-radius:0!important}
+  :root:root body .pf .pf-issue{margin-top:8px}
+  :root:root body .pf .pf-panel{padding:14px 12px 8px!important;border-radius:14px!important}
+  :root:root body .pf .pf-grid-3,:root:root body .pf .pf-grid-3:has([data-sub-field]){grid-template-columns:minmax(0,1fr)}
+  :root:root body .pf .pf-field-kec{background:var(--uf-line-2)!important}
+  :root:root body .pf .pf-actions{background:rgba(255,255,255,.97)!important;border-top:1px solid var(--uf-line)!important}
+  :root:root body .pf .pf-icon-btn{width:42px;height:42px}
+  :root:root body .pf .pf-round{width:32px;height:32px;border-radius:10px!important;font-size:1rem}
+  :root:root body .pf .pf-card-body{padding:12px}
+}
+@media (max-width:767px){
+  :root:root body .assignment-group{padding:14px!important}
+  :root:root body .petugas-app .progress-history-heading{align-items:flex-start}
+}
+
+/* DOKUMENTASI FOTO — format horizontal rapi untuk tablet/laptop.
+   Mode phone (<601px) tetap memakai layout mobile yang sudah disetujui. */
+@media (min-width: 601px) {
+  .pf .documentation-list,
+  .pf .new-documentation-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .pf .documentation-row.new-documentation-row,
+  .pf .documentation-row.documentation-existing {
+    display: grid !important;
+    grid-template-columns: 125px minmax(0, 1fr) 150px !important;
+    grid-template-rows: minmax(96px, auto) !important;
+    align-items: center !important;
+    gap: 12px 18px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 14px !important;
+    box-sizing: border-box !important;
+    border: 1px solid #E8DED4 !important;
+    border-radius: 14px !important;
+    background: #FDFAF6 !important;
+  }
+
+  .pf .documentation-row .documentation-preview,
+  .pf .documentation-row .doc-photo-preview {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 125px !important;
+    height: 96px !important;
+    min-height: 96px !important;
+    aspect-ratio: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    border-radius: 12px !important;
+    background: #F7F3EF !important;
+    border: 1px solid #E5DCD3 !important;
+  }
+
+  .pf .documentation-row .documentation-preview img,
+  .pf .documentation-row .doc-photo-preview img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  .pf .documentation-row .documentation-file-area,
+  .pf .documentation-row .doc-photo-controls {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 170px !important;
+    grid-template-rows: auto auto auto !important;
+    align-items: center !important;
+    gap: 7px 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .pf .documentation-row .doc-file-label {
+    grid-column: 1 / -1 !important;
+    display: block !important;
+    margin: 0 !important;
+    color: #4E3626 !important;
+    font-size: .9rem !important;
+    line-height: 1.2 !important;
+    font-weight: 700 !important;
+  }
+
+  .pf .documentation-row input.doc-visible-file {
+    grid-column: 1 !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 9px 12px !important;
+    border: 1px solid #DED5CC !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: #33291F !important;
+    font: inherit !important;
+    box-sizing: border-box !important;
+  }
+
+  .pf .documentation-row input.doc-visible-file::file-selector-button {
+    margin: 0 9px 0 0 !important;
+    padding: 6px 10px !important;
+    border: 1px solid #D9CFC5 !important;
+    border-radius: 7px !important;
+    background: #F8F5F1 !important;
+    color: #4E3626 !important;
+    font: inherit !important;
+    cursor: pointer !important;
+  }
+
+  .pf .documentation-row .doc-camera-btn {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    border: 1px solid #4E3626 !important;
+    border-radius: 10px !important;
+    background: #4E3626 !important;
+    color: #fff !important;
+    font-size: .88rem !important;
+    font-weight: 700 !important;
+    white-space: normal !important;
+    line-height: 1.25 !important;
+  }
+
+  .pf .documentation-row .doc-selected-name,
+  .pf .documentation-row .doc-photo-status,
+  .pf .documentation-row .doc-photo-info,
+  .pf .documentation-row .doc-map-link,
+  .pf .documentation-row .doc-gps-saved {
+    grid-column: 1 / -1 !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .pf .documentation-row .documentation-remove {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    justify-self: stretch !important;
+    align-self: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 54px !important;
+    height: 54px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 1px solid #E8D5D1 !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: #B3261E !important;
+    font-size: .9rem !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Tablet: pertahankan satu baris, dengan proporsi lebih ringkas. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .pf .documentation-row.new-documentation-row,
+  .pf .documentation-row.documentation-existing {
+    grid-template-columns: 105px minmax(0, 1fr) 112px !important;
+    gap: 10px !important;
+    padding: 11px !important;
+  }
+  .pf .documentation-row .documentation-preview,
+  .pf .documentation-row .doc-photo-preview {
+    width: 105px !important;
+    height: 86px !important;
+    min-height: 86px !important;
+  }
+  .pf .documentation-row .documentation-file-area,
+  .pf .documentation-row .doc-photo-controls {
+    grid-template-columns: minmax(0, 1fr) 135px !important;
+    gap: 6px 8px !important;
+  }
+  .pf .documentation-row .documentation-remove {
+    min-height: 48px !important;
+    height: 48px !important;
+  }
+  .pf .documentation-row .doc-camera-btn {
+    min-height: 44px !important;
+    padding-inline: 7px !important;
+    font-size: .8rem !important;
+  }
+}
+
+/* Phone: pertahankan susunan dua aksi (galeri + kamera) yang telah disetujui. */
+@media (max-width: 600px) {
+  .pf .documentation-row.new-documentation-row,
+  .pf .documentation-row.documentation-existing {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 10px !important;
+  }
+  .pf .documentation-row .documentation-preview,
+  .pf .documentation-row .doc-photo-preview {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 150px !important;
+    aspect-ratio: 4 / 3 !important;
+  }
+  .pf .documentation-row .documentation-file-area,
+  .pf .documentation-row .doc-photo-controls {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .pf .documentation-row .doc-file-label {
+    grid-column: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 48px !important;
+    padding: 8px !important;
+    border: 1px solid #E8DED4 !important;
+    border-radius: 11px !important;
+    background: #fff !important;
+    color: transparent !important;
+    font-size: 0 !important;
+  }
+  .pf .documentation-row .doc-file-label::after {
+    content: "Upload Galeri";
+    color: #4E3626;
+    font-size:  .9rem;
+    font-weight: 600;
+  }
+  .pf .documentation-row input.doc-visible-file { display: none !important; }
+  .pf .documentation-row .doc-camera-btn {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-height: 48px !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  .pf .documentation-row .doc-selected-name,
+  .pf .documentation-row .doc-photo-status,
+  .pf .documentation-row .doc-photo-info,
+  .pf .documentation-row .doc-map-link,
+  .pf .documentation-row .doc-gps-saved {
+    grid-column: 1 / -1 !important;
+  }
+  .pf .documentation-row .documentation-remove {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    height: 42px !important;
+  }
+}
+
+
+/* FINAL TUNING — dokumentasi: kontrol desktop lebih kompak dan terpusat;
+   tombol hapus phone memenuhi kartu dan teks tepat di tengah. */
+@media (min-width: 901px) {
+  .pf .documentation-row.new-documentation-row,
+  .pf .documentation-row.documentation-existing {
+    grid-template-columns: 118px minmax(0, 1fr) 108px !important;
+    gap: 12px 16px !important;
+    align-items: center !important;
+  }
+  .pf .documentation-row .documentation-file-area,
+  .pf .documentation-row .doc-photo-controls {
+    grid-template-columns: minmax(220px, 340px) 164px !important;
+    justify-content: center !important;
+    align-content: center !important;
+    justify-items: stretch !important;
+    gap: 7px 10px !important;
+    max-width: 100% !important;
+    margin-inline: auto !important;
+  }
+  .pf .documentation-row input.doc-visible-file {
+    min-height: 42px !important;
+    height: 42px !important;
+    padding: 6px 9px !important;
+    font-size: .84rem !important;
+  }
+  .pf .documentation-row input.doc-visible-file::file-selector-button {
+    padding: 5px 8px !important;
+    font-size: .82rem !important;
+  }
+  .pf .documentation-row .doc-camera-btn {
+    min-height: 42px !important;
+    height: 42px !important;
+    padding: 6px 9px !important;
+    font-size: .82rem !important;
+  }
+  .pf .documentation-row .documentation-remove {
+    justify-self: center !important;
+    width: 100% !important;
+    max-width: 108px !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    padding: 0 8px !important;
+    font-size: .82rem !important;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .pf .documentation-row.new-documentation-row,
+  .pf .documentation-row.documentation-existing {
+    grid-template-columns: 100px minmax(0, 1fr) 96px !important;
+    gap: 9px !important;
+  }
+  .pf .documentation-row .documentation-file-area,
+  .pf .documentation-row .doc-photo-controls {
+    grid-template-columns: minmax(170px, 260px) 142px !important;
+    justify-content: center !important;
+    align-content: center !important;
+    gap: 6px 8px !important;
+    margin-inline: auto !important;
+  }
+  .pf .documentation-row input.doc-visible-file {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 5px 7px !important;
+    font-size: .78rem !important;
+  }
+  .pf .documentation-row .doc-camera-btn {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 5px 7px !important;
+    font-size: .76rem !important;
+  }
+  .pf .documentation-row .documentation-remove {
+    justify-self: center !important;
+    width: 100% !important;
+    max-width: 96px !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 6px !important;
+    font-size: .78rem !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .pf .documentation-row .documentation-remove {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    text-align: center !important;
+    line-height: 1 !important;
+    flex: 1 1 100% !important;
+  }
+}
+
+
+/* FIX PHONE — tombol Hapus harus memenuhi seluruh lebar kartu dokumentasi.
+   Selector langsung dibuat lebih spesifik agar tidak kalah oleh style tombol global. */
+@media (max-width: 600px) {
+  .pf .documentation-row.new-documentation-row > .documentation-remove,
+  .pf .documentation-row.documentation-existing > .documentation-remove,
+  .pf .documentation-row > button.documentation-remove {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    line-height: 1 !important;
+    flex: 1 1 100% !important;
+  }
+}
+
+/* FINAL FIX LAPTOP — area kontrol foto menggunakan seluruh lebar kolom tengah.
+   Input file melebar, tombol kamera tetap proporsional di sisi kanan.
+   Aturan ini khusus laptop; tablet dan phone tidak disentuh. */
+@media (min-width: 901px) {
+  .pf .documentation-row .documentation-file-area,
+  .pf .documentation-row .doc-photo-controls {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-template-columns: minmax(0, 1fr) 184px !important;
+    justify-content: stretch !important;
+    justify-items: stretch !important;
+    align-content: center !important;
+    margin: 0 !important;
+  }
+
+  .pf .documentation-row .doc-file-label {
+    grid-column: 1 / -1 !important;
+  }
+
+  .pf .documentation-row input.doc-visible-file {
+    grid-column: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .pf .documentation-row .doc-camera-btn {
+    grid-column: 2 !important;
+    width: 100% !important;
+    justify-self: stretch !important;
+  }
+
+  .pf .documentation-row .doc-selected-name,
+  .pf .documentation-row .doc-photo-status,
+  .pf .documentation-row .doc-photo-info,
+  .pf .documentation-row .doc-map-link,
+  .pf .documentation-row .doc-gps-saved {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+
+/* Fix: document download menus open upward (desktop and mobile). */
+.petugas-app .progress-download-actions .download-menu {
+    position: relative !important;
+}
+
+.petugas-app .progress-download-actions .download-menu-panel {
+    position: absolute !important;
+    top: auto !important;
+    bottom: calc(100% + 9px) !important;
+    right: 0 !important;
+    left: auto !important;
+    z-index: 1055 !important;
+    width: min(285px, calc(100vw - 32px)) !important;
+    max-height: min(70vh, 560px);
+    overflow-y: auto;
+    margin: 0 !important;
+    box-shadow: 0 16px 36px rgba(19, 49, 64, .18) !important;
+}
+
+.petugas-app .progress-download-actions .download-menu[open] {
+    z-index: 1056 !important;
+}
+
+@media (max-width: 767px) {
+    .petugas-app .progress-download-actions .download-menu {
+        width: 100% !important;
+    }
+
+    .petugas-app .progress-download-actions .download-menu-panel {
+        width: 100% !important;
+        max-width: 100% !important;
+        bottom: calc(100% + 8px) !important;
+        top: auto !important;
+        margin: 0 !important;
+        padding: 12px !important;
+    }
+}

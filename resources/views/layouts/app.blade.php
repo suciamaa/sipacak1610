@@ -1,4 +1,5 @@
 <!doctype html>
+@php($isAuth = request()->routeIs('login', 'register', 'password.request', 'password.reset', 'password.otp.verify', 'password.otp.reset'))
 <html lang="id">
 <head>
     <meta charset="utf-8">
@@ -10,17 +11,23 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+@unless($isAuth)
     <link href="{{ asset('assets/css/app.css') }}?v=20261111-admin-lpd-spacing-auto-v2" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-design.css') }}?v=20261126-design-v16" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-petugas-mobile.css') }}?v=20261125-petugas-mobile-v3" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-profile-menu.css') }}?v=20261118-profile-menu-v2" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-orange-theme.css') }}?v=20261127-v2" rel="stylesheet">
+@endunless
     @stack('styles')
+@unless($isAuth)
     <link href="{{ asset('assets/css/sipacak-final-polish.css') }}?v=20261127-v2" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-petugas-refresh.css') }}?v=20261127-v8" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-genz.css') }}?v=20261127-genz-v4" rel="stylesheet">
+    <link href="{{ asset('assets/css/sipacak-theme.css') }}?v={{ @filemtime(public_path('assets/css/sipacak-theme.css')) }}" rel="stylesheet">
+    {{-- Harus PALING AKHIR: pasangan warna ikon + gaya form/penugasan/petugas yang final. --}}
+    <link href="{{ asset('assets/css/sipacak-ui-fix.css') }}?v={{ @filemtime(public_path('assets/css/sipacak-ui-fix.css')) }}" rel="stylesheet">
+@endunless
 </head>
-@php($isAuth = request()->routeIs('login', 'register', 'password.request', 'password.reset', 'password.otp.verify', 'password.otp.reset'))
 <body class="{{ $isAuth ? 'auth-body' : (auth()->check() && auth()->user()->role === 'petugas' ? 'petugas-app' : '') }}">
 @if(auth()->check() && auth()->user()->role === 'admin')
 <div class="admin-shell admin-shell-no-sidebar">

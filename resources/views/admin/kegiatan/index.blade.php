@@ -8,14 +8,11 @@
 </div>
 
 <section class="ad-panel dash-summary" aria-label="Ringkasan kegiatan">
-    <h3>Ringkasan kegiatan yang dikelola</h3>
-    <div class="ad-metrics" style="--cols:6">
+    <h3>Ringkasan kegiatan</h3>
+    <div class="ad-metrics" style="--cols:3">
         <div class="ad-metric"><strong>{{ number_format($totalKegiatan) }}</strong><span>Total kegiatan</span></div>
         <div class="ad-metric is-key"><strong>{{ number_format($aktif) }}</strong><span>Kegiatan aktif</span></div>
         <div class="ad-metric"><strong>{{ number_format($nonaktif) }}</strong><span>Kegiatan nonaktif</span></div>
-        <div class="ad-metric"><strong>{{ number_format($ditugaskan) }}</strong><span>Petugas ditugaskan</span></div>
-        <div class="ad-metric"><strong>{{ number_format($totalProgress) }}</strong><span>Progress harian</span></div>
-        <div class="ad-metric"><strong>{{ number_format($totalLpd + $totalKwitansi) }}</strong><span>Dokumen dibuat <small>({{ number_format($totalLpd) }} LPD · {{ number_format($totalKwitansi) }} kwitansi)</small></span></div>
     </div>
 </section>
 

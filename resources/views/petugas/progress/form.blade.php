@@ -873,17 +873,15 @@
         const row = document.createElement('div');
         row.className = 'documentation-row new-documentation-row';
         row.innerHTML = `
-            <div class="documentation-preview doc-photo-preview"><span>Preview foto</span></div>
+            <div class="documentation-preview doc-photo-preview"><span>Preview</span></div>
             <div class="documentation-file-area doc-photo-controls">
-                <div class="doc-photo-actions">
-                    <button type="button" class="btn btn-small doc-gallery-btn">Upload Galeri</button>
-                    <button type="button" class="btn btn-small doc-camera-btn">Ambil Foto / GPS Ulang</button>
-                </div>
+                <label class="doc-file-label" for="doc-file-${index}">Pilih Foto</label>
+                <input type="file" id="doc-file-${index}" class="documentation-file doc-visible-file" name="foto[${index}]" accept="image/*" aria-label="Pilih Foto">
+                <button type="button" class="btn btn-small doc-camera-btn">Ambil Foto dari Kamera</button>
                 <span class="documentation-file-name doc-selected-name"></span>
-                <div class="doc-photo-status" aria-live="polite">Pilih sumber foto.</div>
+                <div class="doc-photo-status" aria-live="polite">Pilih foto dari perangkat atau gunakan kamera.</div>
                 <div class="doc-photo-info" hidden></div>
                 <a class="doc-map-link" target="_blank" rel="noopener noreferrer" hidden>Lihat Lokasi</a>
-                <input type="file" class="documentation-file doc-hidden-file" name="foto[${index}]" accept="image/*" aria-label="Pilih Foto" hidden>
                 <input type="hidden" name="dokumentasi_metadata[${index}]" value="">
             </div>
             <button type="button" class="btn btn-small documentation-remove">Hapus</button>`;
@@ -895,6 +893,7 @@
         const mapLink = row.querySelector('.doc-map-link');
         const name = row.querySelector('.doc-selected-name');
         let sourceMode = 'gallery';
+        let cameraLaunch = false;
         let processing = false;
 
         const clearPreview = () => {
@@ -910,10 +909,13 @@
             name.textContent = '';
             status.textContent = mode === 'camera' ? 'Menunggu foto dari kamera...' : 'Menunggu pilihan foto galeri...';
             input.removeAttribute('capture');
-            if (mode === 'camera') input.setAttribute('capture', 'environment');
+            if (mode === 'camera') { input.setAttribute('capture', 'environment'); cameraLaunch = true; }
             input.click();
         };
-        row.querySelector('.doc-gallery-btn').addEventListener('click', () => choose('gallery'));
+        input.addEventListener('click', () => {
+            if (!cameraLaunch) { sourceMode = 'gallery'; input.removeAttribute('capture'); }
+            cameraLaunch = false;
+        });
         row.querySelector('.doc-camera-btn').addEventListener('click', () => choose('camera'));
         input.addEventListener('change', async () => {
             const selectedFile = input.files?.[0];
