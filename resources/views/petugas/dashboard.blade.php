@@ -2,28 +2,40 @@
 @section('title','Dashboard Petugas')
 
 @php
-    $today = now()->startOfDay();
-    $totalWilayah = $allAssignments->pluck('kecamatan_id')->unique()->count();
-    $berakhir = $allAssignments->filter(fn ($a) => $a->kegiatan->status === 'aktif')->map(fn ($a) => $a->kegiatan->tanggal_selesai->copy()->startOfDay())->filter(fn ($d) => $d->gte($today))->sort()->first();
-    $sisaHari = $berakhir ? (int) $today->diffInDays($berakhir) : null;
-    $namaDepan = \Illuminate\Support\Str::of(auth()->user()->name ?? 'Petugas')->before(' ')->toString();
+    $today = now('Asia/Jakarta')->startOfDay();
+    $namaLengkap = trim((string) (auth()->user()->name ?? 'Petugas'));
+    $namaDepan = explode(' ', $namaLengkap)[0] ?: 'Petugas';
+    $activityTabs = [
+        'semua' => ['title' => 'Semua Kegiatan', 'items' => $assignments, 'empty' => 'Belum ada penugasan untuk ditampilkan.'],
+        'aktif' => ['title' => 'Kegiatan Aktif', 'items' => $filteredActive, 'empty' => 'Tidak ada kegiatan yang sedang aktif pada periode ini.'],
+        'nonaktif' => ['title' => 'Kegiatan Nonaktif', 'items' => $filteredInactive, 'empty' => 'Tidak ada kegiatan nonaktif pada periode ini.'],
+    ];
 @endphp
 
 @section('before_main')
 <section class="pt-hero" aria-label="Ringkasan petugas">
     <div class="pt-hero-inner">
         <div class="pt-hero-copy">
-            <div class="pt-hero-kicker"><span class="pt-hero-kicker-dot"></span> RUANG KERJA PETUGAS <span class="pt-kicker-divider">/</span> {{ now()->translatedFormat('l, d F Y') }}</div>
+            <div class="pt-hero-kicker"><span class="pt-hero-kicker-dot"></span> RUANG KERJA PETUGAS <span class="pt-kicker-divider">/</span> {{ now('Asia/Jakarta')->translatedFormat('l, d F Y') }}</div>
             <h1>Selamat datang, <span>{{ $namaDepan }}</span>.</h1>
             <p>@if($allAssignments->count())Semua penugasan lapangan Anda ada di sini. Pilih kegiatan untuk mencatat progress harian dan melengkapi administrasi.@else Belum ada penugasan untuk akun Anda. Kegiatan akan muncul di sini setelah admin menetapkan wilayah kerja.@endif</p>
             <div class="pt-hero-note"><i class="bi bi-info-circle"></i><span>Catat progress secara berkala agar laporan kegiatan dan dokumen administrasi tetap mutakhir.</span></div>
         </div>
         <div class="pt-hero-summary">
             <div class="pt-summary-heading"><span>RINGKASAN PENUGASAN</span><i class="bi bi-clipboard2-check"></i></div>
-            <div class="pt-stats" role="list">
-                <div class="pt-stat" role="listitem"><span class="pt-stat-label">Penugasan</span><strong>{{ $allAssignments->count() }}</strong><small>kegiatan</small></div>
-                <div class="pt-stat" role="listitem"><span class="pt-stat-label">Wilayah kerja</span><strong>{{ $totalWilayah }}</strong><small>kecamatan</small></div>
-                <div class="pt-stat" role="listitem"><span class="pt-stat-label">Sisa waktu</span><strong>{{ $sisaHari === null ? '—' : $sisaHari }}</strong><small>{{ $sisaHari === null ? 'belum ada tenggat' : 'hari kalender' }}</small></div>
+            <div class="pt-stats pt-stats-two" role="list">
+                <a class="pt-stat pt-stat-clickable pt-stat-total" role="listitem" href="#tab-kegiatan-semua" data-open-activity-tab="semua" aria-label="Lihat seluruh {{ $allAssignments->count() }} kegiatan yang ditugaskan">
+                    <span class="pt-stat-head"><span class="pt-stat-label">Jumlah Penugasan</span><span class="pt-stat-icon" aria-hidden="true"><i class="bi bi-collection"></i></span></span>
+                    <small class="pt-stat-category">Survey/Sensus</small>
+                    <strong>{{ $allAssignments->count() }}</strong>
+                    <span class="pt-stat-foot"><span>Lihat semua kegiatan</span><i class="bi bi-arrow-up-right"></i></span>
+                </a>
+                <a class="pt-stat pt-stat-clickable pt-stat-active" role="listitem" href="#tab-kegiatan-aktif" data-open-activity-tab="aktif" aria-label="Lihat {{ $activeAssignments->count() }} penugasan aktif">
+                    <span class="pt-stat-head"><span class="pt-stat-label">Penugasan Aktif</span><span class="pt-stat-icon" aria-hidden="true"><i class="bi bi-activity"></i></span></span>
+                    <small class="pt-stat-category pt-stat-category-placeholder" aria-hidden="true">&nbsp;</small>
+                    <strong>{{ $activeAssignments->count() }}</strong>
+                    <span class="pt-stat-foot"><span>Lihat kegiatan aktif</span><i class="bi bi-arrow-up-right"></i></span>
+                </a>
             </div>
         </div>
     </div>
@@ -65,41 +77,91 @@
     @endif
 </form>
 
-<ul class="pt-list">
-@forelse($assignments as $a)
-    @php
-        $mulai = $a->kegiatan->tanggal_mulai->copy()->startOfDay();
-        $selesai = $a->kegiatan->tanggal_selesai->copy()->startOfDay();
-        $total = max(1, $mulai->diffInDays($selesai));
-        $persen = (int) round(min(1, max(0, $mulai->diffInDays($today, false) / $total)) * 100);
-        $sisa = (int) $today->diffInDays($selesai, false);
-        $lagi = (int) abs($today->diffInDays($mulai, false));
-        $keterangan = $today->lt($mulai) ? 'Mulai '.$lagi.' hari lagi' : ($sisa < 0 ? 'Periode berakhir' : ($sisa === 0 ? 'Berakhir hari ini' : 'Sisa '.$sisa.' hari'));
-        $aktif = $a->kegiatan->status === 'aktif';
-    @endphp
-    <li class="pt-item" data-role="{{ $a->role }}" data-late="{{ $sisa >= 0 && $sisa <= 3 ? 1 : 0 }}" style="--p:{{ $persen }}%">
-        <div>
-            <h3 class="pt-name">{{ $a->kegiatan->nama_kegiatan }}</h3>
-            <div class="pt-meta">
-                <span class="pt-role">{{ $a->role }}</span>
-                <span><i class="bi bi-geo-alt"></i>{{ $a->kecamatan->nama_kecamatan }}</span>
+<div class="card pt-activity-card" id="daftar-kegiatan">
+    <div class="card-body p-3 p-lg-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 class="mb-1">Daftar Kegiatan</h5>
+                <p class="text-secondary small mb-0">Pilih kategori untuk melihat penugasan Anda.</p>
             </div>
         </div>
-        <div>
-            <div class="pt-period"><b>{{ $mulai->format('d/m/Y') }} – {{ $selesai->format('d/m/Y') }}</b><span>{{ $keterangan }}</span></div>
-            <div class="pt-bar" role="img" aria-label="Periode berjalan {{ $persen }} persen"><i></i></div>
+        <ul class="nav nav-tabs dash-tabs pt-activity-tabs mb-3" id="petugasActivityTabs" role="tablist">
+            @foreach($activityTabs as $key => $tab)
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {{ $loop->first ? 'active' : '' }}" id="tab-btn-{{ $key }}" data-bs-toggle="tab" data-bs-target="#tab-kegiatan-{{ $key }}" type="button" role="tab" aria-controls="tab-kegiatan-{{ $key }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}">
+                        {{ $tab['title'] }} <span class="badge text-bg-light ms-1">{{ $tab['items']->count() }}</span>
+                    </button>
+                </li>
+            @endforeach
+        </ul>
+        <div class="tab-content" id="petugasActivityTabContent">
+            @foreach($activityTabs as $key => $tab)
+                <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}" id="tab-kegiatan-{{ $key }}" role="tabpanel" aria-labelledby="tab-btn-{{ $key }}" tabindex="0">
+                    <ul class="pt-list">
+                        @forelse($tab['items'] as $a)
+                            @php
+                                $mulai = \Carbon\Carbon::parse($a->kegiatan->tanggal_mulai, 'Asia/Jakarta')->startOfDay();
+                                $selesai = \Carbon\Carbon::parse($a->kegiatan->tanggal_selesai, 'Asia/Jakarta')->startOfDay();
+                                $total = max(1, $mulai->diffInDays($selesai));
+                                $elapsed = $today->lt($mulai) ? 0 : ($today->gt($selesai) ? $total : $mulai->diffInDays($today));
+                                $persen = (int) round(min(1, max(0, $elapsed / $total)) * 100);
+                                $sisa = (int) $today->diffInDays($selesai, false);
+                                $lagi = (int) $today->diffInDays($mulai, false);
+                                $belumMulai = $today->lt($mulai);
+                                $sudahBerakhir = $today->gt($selesai);
+                                $aktif = !$belumMulai && !$sudahBerakhir;
+                                $keterangan = $belumMulai ? 'Mulai '.$lagi.' hari lagi' : ($sudahBerakhir ? 'Periode berakhir' : ($sisa === 0 ? 'Berakhir hari ini' : 'Sisa '.$sisa.' hari'));
+                                $statusLabel = $aktif ? 'Aktif' : ($belumMulai ? 'Belum dimulai' : 'Sudah berakhir');
+                            @endphp
+                            <li class="pt-item" data-role="{{ $a->role }}" data-late="{{ $aktif && $sisa >= 0 && $sisa <= 3 ? 1 : 0 }}" style="--p:{{ $persen }}%">
+                                <div>
+                                    <h3 class="pt-name">{{ $a->kegiatan->nama_kegiatan }}</h3>
+                                    <div class="pt-meta">
+                                        <span class="pt-role">{{ $a->role }}</span>
+                                        <span><i class="bi bi-geo-alt"></i>{{ $a->kecamatan->nama_kecamatan }}</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="pt-period"><b>{{ $mulai->format('d/m/Y') }} – {{ $selesai->format('d/m/Y') }}</b><span>{{ $keterangan }}</span></div>
+                                    <div class="pt-bar" role="img" aria-label="Periode berjalan {{ $persen }} persen"><i></i></div>
+                                </div>
+                                <div class="pt-action">
+                                    <span class="pt-status {{ $aktif ? '' : 'is-off' }}">{{ $statusLabel }}</span>
+                                    <a class="pt-btn" href="{{ route('petugas.progress.index', $a) }}"><i class="bi bi-folder2-open"></i>Akses Kegiatan</a>
+                                </div>
+                            </li>
+                        @empty
+                            <li class="pt-empty">
+                                <i class="bi bi-clipboard2-x"></i>
+                                <strong>{{ $allAssignments->isEmpty() ? 'Belum ada penugasan' : ($key === 'semua' ? 'Kegiatan tidak ditemukan' : 'Belum ada '.$tab['title']) }}</strong>
+                                <p>{{ $allAssignments->isEmpty() ? 'Kegiatan yang ditugaskan admin akan muncul di sini. Hubungi admin jika Anda sudah seharusnya mendapat tugas.' : ($key === 'semua' ? 'Coba ubah kata kunci atau filter tahun yang digunakan.' : $tab['empty']) }}</p>
+                            </li>
+                        @endforelse
+                    </ul>
+                </div>
+            @endforeach
         </div>
-        <div class="pt-action">
-            <span class="pt-status {{ $aktif ? '' : 'is-off' }}">{{ ucfirst($a->kegiatan->status) }}</span>
-            <a class="pt-btn" href="{{ route('petugas.progress.index',$a) }}"><i class="bi bi-folder2-open"></i>Akses Kegiatan</a>
-        </div>
-    </li>
-@empty
-    <li class="pt-empty">
-        <i class="bi bi-clipboard2-x"></i>
-        <strong>{{ $allAssignments->isEmpty() ? 'Belum ada penugasan' : 'Kegiatan tidak ditemukan' }}</strong>
-        <p>{{ $allAssignments->isEmpty() ? 'Kegiatan yang ditugaskan admin akan muncul di sini. Hubungi admin jika Anda sudah seharusnya mendapat tugas.' : 'Coba ubah kata kunci atau filter tahun yang digunakan.' }}</p>
-    </li>
-@endforelse
-</ul>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+<script>
+// Kedua kartu ringkasan harus bisa berpindah tab secara dua arah.
+document.querySelectorAll('[data-open-activity-tab]').forEach(link => {
+    link.addEventListener('click', event => {
+        event.preventDefault();
+        const targetTab = link.getAttribute('data-open-activity-tab');
+        const tabButton = document.getElementById(`tab-btn-${targetTab}`);
+
+        if (tabButton && window.bootstrap?.Tab) {
+            window.bootstrap.Tab.getOrCreateInstance(tabButton).show();
+            document.getElementById('daftar-kegiatan')?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+        }
+    });
+});
+</script>
+@endpush

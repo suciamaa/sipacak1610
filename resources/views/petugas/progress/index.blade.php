@@ -1,6 +1,13 @@
 @extends('layouts.app')
 @section('title','Progress Harian')
 @section('content')
+@php
+    $tanggalMulaiUnduh = $penugasan->kegiatan->tanggal_mulai->format('Y-m-d');
+    $tanggalSelesaiUnduh = $penugasan->kegiatan->tanggal_selesai->format('Y-m-d');
+    $tanggalDefaultUnduh = now()->toDateString();
+    if ($tanggalDefaultUnduh < $tanggalMulaiUnduh) $tanggalDefaultUnduh = $tanggalMulaiUnduh;
+    if ($tanggalDefaultUnduh > $tanggalSelesaiUnduh) $tanggalDefaultUnduh = $tanggalSelesaiUnduh;
+@endphp
 <div class="progress-overview-heading d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
     <div class="progress-overview-copy">
         <a class="btn btn-sm btn-outline-primary progress-back-button mb-3" href="{{ route('petugas.dashboard') }}">
@@ -154,9 +161,11 @@
         <details class="download-menu download-menu-kwitansi">
             <summary class="btn btn-download-kwitansi"><i class="bi bi-receipt me-2"></i>Download Kwitansi <i class="bi bi-chevron-down ms-2"></i></summary>
             <div class="download-menu-panel">
-                <form method="GET" action="{{ route('petugas.documents.download',[$penugasan,'kwitansi']) }}">
+                <form method="GET" data-no-loading="true" action="{{ route('petugas.documents.download',[$penugasan,'kwitansi']) }}">
                     <label class="form-label">Download berdasarkan tanggal</label>
-                    <input class="form-control mb-2" type="date" name="tanggal" min="{{ $penugasan->kegiatan->tanggal_mulai->format('Y-m-d') }}" max="{{ $penugasan->kegiatan->tanggal_selesai->format('Y-m-d') }}" required>
+                    <input class="form-control mb-2 date-download-input" type="date" name="tanggal"
+                           min="{{ $tanggalMulaiUnduh }}" max="{{ $tanggalSelesaiUnduh }}"
+                           value="{{ $tanggalDefaultUnduh }}" aria-label="Pilih tanggal dokumen" required>
                     <button class="btn btn-sm btn-download-kwitansi w-100" type="submit">Download tanggal terpilih <i class="bi bi-download ms-1"></i></button>
                 </form>
                 <div class="dropdown-divider my-3"></div>
@@ -170,9 +179,11 @@
         <details class="download-menu download-menu-lpd">
             <summary class="btn btn-download-lpd"><i class="bi bi-file-earmark-pdf me-2"></i>Download LPD <i class="bi bi-chevron-down ms-2"></i></summary>
             <div class="download-menu-panel">
-                <form method="GET" action="{{ route('petugas.documents.download',[$penugasan,'lpd']) }}">
+                <form method="GET" data-no-loading="true" action="{{ route('petugas.documents.download',[$penugasan,'lpd']) }}">
                     <label class="form-label">Download berdasarkan tanggal</label>
-                    <input class="form-control mb-2" type="date" name="tanggal" min="{{ $penugasan->kegiatan->tanggal_mulai->format('Y-m-d') }}" max="{{ $penugasan->kegiatan->tanggal_selesai->format('Y-m-d') }}" required>
+                    <input class="form-control mb-2 date-download-input" type="date" name="tanggal"
+                           min="{{ $tanggalMulaiUnduh }}" max="{{ $tanggalSelesaiUnduh }}"
+                           value="{{ $tanggalDefaultUnduh }}" aria-label="Pilih tanggal dokumen" required>
                     <button class="btn btn-sm btn-download-lpd w-100" type="submit">Download tanggal terpilih <i class="bi bi-download ms-1"></i></button>
                 </form>
                 <div class="dropdown-divider my-3"></div>

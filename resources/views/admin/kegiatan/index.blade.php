@@ -2,9 +2,14 @@
 @section('title', 'Kelola Kegiatan')
 @section('page_title', 'Kelola Kegiatan')
 @section('content')
+<div class="mb-3">
+    <a class="btn btn-outline-secondary" href="{{ route('admin.dashboard') }}"><i class="bi bi-arrow-left me-1"></i>Kembali ke Dashboard</a>
+</div>
 <div class="page-heading">
     <div><div class="page-eyebrow">Ringkasan SIPACAK</div><h2>Kelola Kegiatan</h2><p>Pantau kegiatan yang dikelola SIPACAK, lalu buka satu kegiatan untuk mengelola petugas, LPD, dan kwitansinya.</p></div>
-    <a class="btn btn-success" href="{{ route('admin.kegiatan.create') }}"><i class="bi bi-plus-lg me-1"></i>Tambah Kegiatan</a>
+    <div class="d-flex align-items-center flex-wrap gap-2">
+        <a class="btn btn-success" href="{{ route('admin.kegiatan.create') }}"><i class="bi bi-plus-lg me-1"></i>Tambah Kegiatan</a>
+    </div>
 </div>
 
 <section class="ad-panel dash-summary" aria-label="Ringkasan kegiatan">

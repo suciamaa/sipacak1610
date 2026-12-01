@@ -174,7 +174,7 @@
                                                     <div class="pf-field"><label>Jam Mulai</label><input type="time" class="form-control" data-t="{{ $key }}-start" name="details[{{ $i }}][{{ $key }}_jam_mulai]" value="{{ old("details.$i.{$key}_jam_mulai", $time($d["{$key}_jam_mulai"] ?? null)) }}" @if($key !== 'koordinasi') required @endif></div>
                                                     <div class="pf-field"><label>Jam Selesai</label><input type="time" class="form-control" data-t="{{ $key }}-end" name="details[{{ $i }}][{{ $key }}_jam_selesai]" value="{{ old("details.$i.{$key}_jam_selesai", $time($d["{$key}_jam_selesai"] ?? null)) }}" @if($key !== 'koordinasi') required @endif></div>
                                                 </div>
-                                                <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" maxlength="2000" placeholder="{{ $key === 'perjalanan' ? 'Rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan.' : 'Pihak yang ditemui, tujuan koordinasi, dan hasil atau kesepakatan.' }}" name="details[{{ $i }}][{{ $key }}_uraian]" @if($key !== 'koordinasi') required @endif>{{ old("details.$i.{$key}_uraian", $d["{$key}_uraian"] ?? '') }}</textarea>
+                                                <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" maxlength="2000" placeholder="{{ $key === 'perjalanan' ? 'Rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan.' : 'Pihak yang ditemui, tujuan koordinasi, dan hasil atau kesepakatan.' }}" name="details[{{ $i }}][{{ $key }}_uraian]" @if($key === 'perjalanan') data-locked-prefix="{{ $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ' }}" @endif @if($key !== 'koordinasi') required @endif>{{ $key === 'perjalanan' ? (session()->hasOldInput('details') ? old("details.$i.perjalanan_uraian", $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ') : ($progress->exists ? ($d['perjalanan_uraian'] ?? ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ')) : ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan '))) : old("details.$i.{$key}_uraian", $d["{$key}_uraian"] ?? '') }}</textarea>
                                                     @if($key === 'perjalanan')<p class="pf-activity-help">Jelaskan rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan.</p>@elseif($key === 'koordinasi')<p class="pf-activity-help">Tuliskan pihak yang ditemui, tujuan koordinasi, serta hasil atau kesepakatan yang diperoleh. Bagian ini boleh dikosongkan.</p>@endif</div>
                                             @endif
                                         </div>
@@ -287,6 +287,60 @@
     const form = document.getElementById('progress-form');
     const details = document.getElementById('details');
     if (!form || !details) return;
+
+    // Awalan uraian perjalanan dikunci. Jika pengguna mencoba menghapusnya,
+    // perubahan dibatalkan dan isi sebelumnya dipertahankan (tanpa menggandakan awalan).
+    const protectJourneyPrefix = field => {
+        const prefix = field.dataset.lockedPrefix || '';
+        if (!prefix || field.dataset.prefixProtected === '1') return;
+        field.dataset.prefixProtected = '1';
+
+        if (!field.value.startsWith(prefix)) field.value = prefix;
+        let lastValidValue = field.value;
+
+        const moveCaretAfterPrefix = () => {
+            const position = Math.max(prefix.length, field.selectionStart ?? prefix.length);
+            field.setSelectionRange(position, position);
+        };
+
+        field.addEventListener('focus', () => {
+            if ((field.selectionStart ?? 0) < prefix.length) moveCaretAfterPrefix();
+        });
+
+        field.addEventListener('beforeinput', event => {
+            const start = field.selectionStart ?? 0;
+            const end = field.selectionEnd ?? start;
+            const inputType = event.inputType || '';
+            const isDeletion = inputType.startsWith('delete');
+            const backspaceAtPrefixBoundary = inputType === 'deleteContentBackward' && start <= prefix.length;
+            const selectionTouchesPrefix = start < prefix.length && end > start;
+            const caretInsidePrefix = start < prefix.length;
+
+            if ((isDeletion && (caretInsidePrefix || selectionTouchesPrefix || backspaceAtPrefixBoundary)) ||
+                (!isDeletion && start < prefix.length && end > start)) {
+                event.preventDefault();
+                moveCaretAfterPrefix();
+            }
+        });
+
+        // Fallback untuk browser/input method yang tidak menghormati beforeinput.
+        // Kembalikan nilai terakhir yang valid, bukan menambahkan prefix ke teks parsial.
+        field.addEventListener('input', () => {
+            if (!field.value.startsWith(prefix)) {
+                const caret = field.selectionStart ?? lastValidValue.length;
+                field.value = lastValidValue;
+                const safeCaret = Math.max(prefix.length, Math.min(caret, lastValidValue.length));
+                field.setSelectionRange(safeCaret, safeCaret);
+                return;
+            }
+            lastValidValue = field.value;
+        });
+
+        field.addEventListener('click', () => {
+            if ((field.selectionStart ?? 0) < prefix.length) moveCaretAfterPrefix();
+        });
+    };
+    details.querySelectorAll('textarea[data-locked-prefix]').forEach(protectJourneyPrefix);
 
     const MAX_PHOTOS = 10;
     const REGION_MODE = @json($penugasan->kegiatan->jenis_data_wilayah ?? 'sls');
@@ -1100,6 +1154,8 @@
             if (element.dataset.selectedId !== undefined) element.dataset.selectedId = '';
             if (element.dataset.selectedName !== undefined) element.dataset.selectedName = '';
         });
+        const journeyTextarea = clone.querySelector('textarea[name$="[perjalanan_uraian]"]');
+        if (journeyTextarea) { journeyTextarea.value = 'Melanjutkan kegiatan dengan '; journeyTextarea.dataset.lockedPrefix = 'Melanjutkan kegiatan dengan '; protectJourneyPrefix(journeyTextarea); }
         clone.querySelectorAll('[data-region-error], [data-remove-msg]').forEach(el => { el.textContent = el.matches('[data-remove-msg]') ? el.textContent : ''; el.hidden = true; });
         const subtitle = clone.querySelector('[data-subtitle]');
         if (subtitle) { subtitle.textContent = ''; subtitle.hidden = true; }

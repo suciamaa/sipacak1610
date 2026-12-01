@@ -818,3 +818,232 @@
         padding: 12px !important;
     }
 }
+
+
+/* Perbaikan input tanggal unduh pada browser mobile (termasuk Android Chrome). */
+:root:root body .petugas-app .download-menu-panel input.date-download-input,
+:root:root body .download-menu-panel input.date-download-input {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    padding: .7rem .85rem !important;
+    color: #293d4b !important;
+    -webkit-text-fill-color: #293d4b !important;
+    background-color: #fff !important;
+    color-scheme: light;
+    font-size: 16px !important;
+    line-height: 1.4 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    -webkit-appearance: auto !important;
+    appearance: auto !important;
+}
+:root:root body .download-menu-panel input.date-download-input::-webkit-calendar-picker-indicator {
+    display: block !important;
+    opacity: 1 !important;
+    cursor: pointer;
+}
+
+/* Dashboard Petugas: ringkasan dua kartu dan pengelompokan kegiatan */
+.pt-stats.pt-stats-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pt-stats-two .pt-stat{min-width:0}
+.pt-stats-two .pt-stat small{display:block;margin-top:7px;color:#a9bdd0;font-size:.76rem;line-height:1.35}
+.pt-stats-two .pt-stat-clickable{display:block;color:inherit;text-decoration:none;cursor:pointer;transition:background-color .18s,box-shadow .18s}
+.pt-stats-two .pt-stat-clickable:hover,.pt-stats-two .pt-stat-clickable:focus-visible{background:rgba(255,255,255,.1);outline:2px solid rgba(255,255,255,.55);outline-offset:-3px}
+.pt-stats-two .pt-stat-clickable small{color:#d5e8f7}
+.pt-stats-two .pt-stat-clickable small i{margin-right:4px}
+.pt-activity-section{margin:26px 0 30px;scroll-margin-top:24px}
+.pt-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}
+.pt-section-heading h2{font-size:1.2rem;line-height:1.25;margin:0;color:var(--ink)}
+.pt-section-heading p{margin:3px 0 0;color:var(--ink-3);font-size:.88rem}
+.pt-section-count{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;color:var(--ink-2);font-size:.78rem;font-weight:650}
+@media(max-width:640px){
+ .pt-stats.pt-stats-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pt-stats-two .pt-stat{padding:13px 12px}
+ .pt-stats-two .pt-stat strong{font-size:1.7rem}
+ .pt-stats-two .pt-stat small{font-size:.69rem}
+ .pt-section-heading{align-items:center}
+ .pt-section-heading h2{font-size:1.08rem}
+ .pt-section-heading p{font-size:.8rem}
+}
+
+/* Dashboard Petugas: satu daftar kegiatan dengan tab seperti halaman Admin */
+.pt-activity-card{margin-top:18px;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-1)}
+.pt-activity-card .card-body{min-width:0}
+.pt-activity-tabs{gap:4px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.pt-activity-tabs .nav-item{flex:0 0 auto}
+.pt-activity-tabs .nav-link{white-space:nowrap;padding:.7rem 1rem}
+.pt-activity-tabs .nav-link .badge{font-weight:650;color:var(--ink-2)!important;background:#edf1f4!important}
+.pt-activity-tabs .nav-link.active .badge{background:var(--blue-soft)!important;color:var(--blue-deep)!important}
+.pt-activity-card .tab-content{min-width:0}
+.pt-activity-card .pt-list{box-shadow:none}
+.pt-activity-card .pt-empty{border:0}
+@media(max-width:640px){
+ .pt-activity-card .card-body{padding:14px!important}
+ .pt-activity-tabs .nav-link{padding:.6rem .75rem;font-size:.88rem}
+}
+
+/* Final alignment: dashboard petugas assignment summary cards */
+.petugas-app .pt-hero .pt-stats.pt-stats-two{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:12px!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat{
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-rows:auto auto 1fr auto!important;
+  align-content:stretch!important;
+  justify-items:start!important;
+  min-width:0!important;
+  min-height:124px!important;
+  height:124px!important;
+  padding:14px 16px!important;
+  margin:0!important;
+  border:1px solid #eadfd4!important;
+  border-radius:14px!important;
+  background:#fff!important;
+  box-shadow:0 3px 12px rgba(75,49,28,.035)!important;
+  text-decoration:none!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat .pt-stat-label{
+  display:block!important;
+  margin:0!important;
+  font-size:.76rem!important;
+  line-height:1.25!important;
+  font-weight:750!important;
+  color:#66594e!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat .pt-stat-category{
+  display:block!important;
+  min-height:1.15em!important;
+  margin:4px 0 0!important;
+  font-size:.69rem!important;
+  line-height:1.15!important;
+  font-weight:600!important;
+  color:#8c7d70!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat strong{
+  display:block!important;
+  align-self:center!important;
+  margin:0!important;
+  font-size:1.65rem!important;
+  line-height:1!important;
+  font-weight:800!important;
+  color:#bd5d16!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat .pt-stat-foot{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:5px 0 0!important;
+  font-size:.68rem!important;
+  line-height:1.2!important;
+  font-weight:650!important;
+  color:#92745d!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat .pt-stat-foot i{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  height:18px!important;
+  margin:0!important;
+  font-size:.9rem!important;
+  line-height:1!important;
+  color:#bd6b2b!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat:hover,
+.petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat:focus-visible{
+  transform:translateY(-1px)!important;
+  border-color:#dfb990!important;
+  box-shadow:0 5px 14px rgba(88,57,29,.07)!important;
+  outline-offset:2px!important;
+}
+/* Accent only the product name in the administrator welcome heading. */
+.admin-welcome-copy h1 span{color:#e8791b!important}
+@media(max-width:767px){
+  .petugas-app .pt-hero .pt-stats.pt-stats-two{gap:9px!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat{
+    min-height:112px!important;height:112px!important;padding:11px 12px!important;
+  }
+  .petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat .pt-stat-label{font-size:.68rem!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat .pt-stat-category{font-size:.62rem!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat strong{font-size:1.48rem!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two > .pt-stat .pt-stat-foot{font-size:.61rem!important}
+}
+
+
+/* Petugas dashboard — redesigned assignment summary cards (final override) */
+.petugas-app .pt-hero .pt-hero-summary{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none!important}
+.petugas-app .pt-hero .pt-summary-heading{margin:0 0 13px!important;color:#9b5724!important;font-size:.72rem!important;letter-spacing:.105em!important}
+.petugas-app .pt-hero .pt-summary-heading i{width:32px!important;height:32px!important;border-radius:11px!important;background:#fff0e2!important;color:#b96320!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;align-items:stretch!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two>.pt-stat{
+  position:relative!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  min-width:0!important;min-height:142px!important;height:auto!important;padding:16px 17px 14px!important;margin:0!important;
+  overflow:hidden!important;border:1px solid #eee3d8!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#fff 0%,#fffdfa 100%)!important;box-shadow:0 5px 16px rgba(92,57,27,.045)!important;
+  color:#4e4034!important;text-decoration:none!important;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two>.pt-stat:before{content:"";position:absolute;left:0;top:17px;bottom:17px;width:3px;border-radius:0 4px 4px 0;background:#e8791b}
+.petugas-app .pt-hero .pt-stats.pt-stats-two>.pt-stat.pt-stat-active:before{background:#4c9870}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-width:0!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-label{display:block!important;margin:0!important;color:#655548!important;font-size:.76rem!important;font-weight:750!important;line-height:1.3!important;letter-spacing:0!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-icon{display:grid!important;place-items:center!important;flex:0 0 29px!important;width:29px!important;height:29px!important;border-radius:10px!important;background:#fff0e2!important;color:#bd641e!important;font-size:.88rem!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-active .pt-stat-icon{background:#eaf4ed!important;color:#38815a!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category{display:block!important;min-height:15px!important;margin:5px 0 0!important;color:#938477!important;font-size:.66rem!important;font-weight:600!important;line-height:15px!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category-placeholder{visibility:hidden!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat strong{display:block!important;margin:3px 0 8px!important;color:#b95d19!important;font-size:2rem!important;font-weight:850!important;line-height:1.02!important;letter-spacing:-.055em!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-active strong{color:#347b55!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;margin:auto 0 0!important;padding-top:9px!important;border-top:1px solid #f2ebe4!important;color:#89796b!important;font-size:.68rem!important;font-weight:700!important;line-height:1.25!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot>span{min-width:0!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot i{display:grid!important;place-items:center!important;flex:0 0 23px!important;width:23px!important;height:23px!important;margin:0!important;border-radius:50%!important;background:#fff1e4!important;color:#b95d19!important;font-size:.72rem!important;line-height:1!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-active .pt-stat-foot i{background:#eaf4ed!important;color:#347b55!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two>.pt-stat:hover,.petugas-app .pt-hero .pt-stats.pt-stats-two>.pt-stat:focus-visible{transform:translateY(-2px)!important;border-color:#e7c6a8!important;box-shadow:0 10px 23px rgba(92,57,27,.085)!important;outline:none!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two>.pt-stat:focus-visible{outline:3px solid rgba(232,121,27,.2)!important;outline-offset:2px!important}
+@media(max-width:767px){
+ .petugas-app .pt-hero .pt-stats.pt-stats-two{gap:9px!important}
+ .petugas-app .pt-hero .pt-stats.pt-stats-two>.pt-stat{min-height:126px!important;padding:12px 11px 11px!important;border-radius:14px!important}
+ .petugas-app .pt-hero .pt-stats.pt-stats-two>.pt-stat:before{top:13px;bottom:13px}
+ .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-label{font-size:.66rem!important}
+ .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-icon{width:25px!important;height:25px!important;flex-basis:25px!important;font-size:.78rem!important}
+ .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category{font-size:.61rem!important}
+ .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat strong{font-size:1.72rem!important}
+ .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot{font-size:.60rem!important;padding-top:7px!important}
+ .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot i{width:20px!important;height:20px!important;flex-basis:20px!important}
+}
+@media(max-width:360px){.petugas-app .pt-hero .pt-stats.pt-stats-two{grid-template-columns:1fr!important}}
+
+/* Final cleanup: remove any shared panel behind the two petugas summary cards.
+   Only the individual assignment cards retain their own white surfaces. */
+.petugas-app .pt-hero .pt-hero-summary,
+.petugas-app .pt-hero .pt-hero-summary::before,
+.petugas-app .pt-hero .pt-hero-summary::after,
+.petugas-app .pt-hero .pt-stats.pt-stats-two,
+.petugas-app .pt-hero .pt-stats.pt-stats-two::before,
+.petugas-app .pt-hero .pt-stats.pt-stats-two::after{
+  background:transparent!important;
+  border:0!important;
+  border-color:transparent!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  outline:0!important;
+  backdrop-filter:none!important;
+}
+.petugas-app .pt-hero .pt-hero-summary{
+  padding:0!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two{
+  padding:0!important;
+  margin:0!important;
+  gap:14px!important;
+}
+@media(max-width:767px){
+  .petugas-app .pt-hero .pt-stats.pt-stats-two{gap:9px!important}
+}

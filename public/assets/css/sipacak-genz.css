@@ -238,3 +238,14 @@ body.auth-body{background:var(--bg)!important}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body .admin-topbar .admin-brand-mark,body .admin-topbar-brand .admin-brand-mark{background:var(--espresso)!important;background-image:none!important;color:var(--y-400)!important}
+
+
+/* Admin dashboard welcome copy hierarchy */
+.admin-welcome-copy h1{font-size:clamp(2rem,4vw,3.25rem)!important;line-height:1.12!important;margin-bottom:10px!important}
+.admin-welcome-copy h1 span{color:inherit!important}
+.admin-welcome-copy .admin-welcome-tagline{
+  margin:0 0 13px!important;color:#F4DDBB!important;font-size:clamp(1rem,1.7vw,1.28rem)!important;
+  line-height:1.45!important;font-weight:700!important;letter-spacing:-.015em
+}
+.admin-welcome-copy p{max-width:680px!important;margin-bottom:0!important;font-size:.96rem!important;line-height:1.75!important}
+@media(max-width:575px){.admin-welcome-copy h1{font-size:2rem!important}}

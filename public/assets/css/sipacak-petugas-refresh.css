@@ -202,3 +202,212 @@ body.petugas-app{
  .petugas-app .app-navbar .app-brand-copy{font-size:.96rem!important}
  .petugas-app .btn-sm{min-height:34px}
 }
+
+
+/* Dashboard summary cards: clearer hierarchy and full-list navigation */
+.petugas-app .pt-hero-summary{
+  padding:20px!important;border:1px solid rgba(223,116,27,.16)!important;
+  border-radius:20px!important;background:rgba(255,255,255,.82)!important;
+  box-shadow:0 14px 34px rgba(74,48,25,.07)!important;backdrop-filter:blur(8px)
+}
+.petugas-app .pt-summary-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-bottom:14px;color:var(--pt-orange-dark)!important;font-size:.72rem;
+  font-weight:850;letter-spacing:.09em
+}
+.petugas-app .pt-summary-heading i{display:grid;place-items:center;width:34px;height:34px;
+  border-radius:11px;background:var(--pt-orange-soft);font-size:1rem}
+.petugas-app .pt-stats-two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+.petugas-app .pt-stat{
+  min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  min-height:148px;padding:17px!important;border:1px solid #eadfd3!important;
+  border-radius:15px!important;background:#fff!important;text-decoration:none!important;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease
+}
+.petugas-app .pt-stat-clickable:hover{transform:translateY(-2px);border-color:#e9b98f!important;
+  box-shadow:0 10px 24px rgba(74,48,25,.09)!important}
+.petugas-app .pt-stat-label{font-size:.78rem!important;font-weight:800!important;color:#665546!important}
+.petugas-app .pt-stat-categories{display:flex;align-items:center;gap:7px;color:var(--pt-muted);
+  font-size:.72rem;font-weight:700}
+.petugas-app .pt-stat-categories i{font-style:normal;color:#c3a990}
+.petugas-app .pt-stat strong{font-size:2.15rem!important;line-height:1.05;color:var(--pt-orange-dark)!important}
+.petugas-app .pt-stat small{margin-top:auto;color:var(--pt-muted)!important;font-size:.72rem;font-weight:700}
+.petugas-app .pt-stat small i{color:var(--pt-orange)!important;margin-right:3px}
+.petugas-app .pt-stat-all{cursor:pointer}
+@media(max-width:575px){
+ .petugas-app .pt-hero-summary{padding:15px!important}
+ .petugas-app .pt-stat{min-height:138px;padding:13px!important}
+ .petugas-app .pt-stat strong{font-size:1.8rem!important}
+ .petugas-app .pt-stat-categories{font-size:.66rem}
+}
+
+/* Ringkasan penugasan petugas: dua kartu yang seimbang */
+.petugas-app .pt-hero .pt-stats.pt-stats-two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat{min-height:132px;padding:17px 18px!important;justify-content:center;gap:0;text-decoration:none;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-clickable:hover{transform:translateY(-2px);border-color:#e8c7a8!important;box-shadow:0 9px 22px rgba(88,57,29,.08)!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-label{margin:0 0 7px;font-size:.76rem!important;font-weight:750!important;color:#74685d!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category{margin:0 0 8px;color:#8d7d6e!important;font-size:.72rem!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat strong{font-size:2rem!important}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;color:#a16a3d!important;font-size:.72rem!important;font-weight:650}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot i{font-size:1rem;color:#32845b}
+@media(max-width:767px){.petugas-app .pt-hero .pt-stats.pt-stats-two{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat{min-height:116px;padding:12px 11px!important}.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-label{font-size:.66rem!important}.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat strong{font-size:1.65rem!important}.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category,.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot{font-size:.62rem!important}}
+
+
+/* Dashboard petugas: ringkasan lebih ringkas tanpa kotak pembungkus tambahan */
+.petugas-app .pt-hero-summary{
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.petugas-app .pt-summary-heading{
+  margin:0 0 9px!important;
+  font-size:.62rem!important;
+}
+.petugas-app .pt-summary-heading i{
+  width:27px!important;
+  height:27px!important;
+  border-radius:8px!important;
+  font-size:.82rem!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two{
+  gap:9px!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat{
+  min-height:94px!important;
+  padding:11px 13px!important;
+  gap:3px!important;
+  border:1px solid #eee5dc!important;
+  border-radius:12px!important;
+  background:#fff!important;
+  box-shadow:none!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-label{
+  margin:0 0 2px!important;
+  font-size:.7rem!important;
+  line-height:1.25!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category{
+  margin:0!important;
+  font-size:.64rem!important;
+  line-height:1.2!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat strong{
+  margin:1px 0!important;
+  font-size:1.55rem!important;
+  line-height:1!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot{
+  margin-top:3px!important;
+  font-size:.64rem!important;
+  line-height:1.2!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat small:not(.pt-stat-foot){
+  margin-top:3px!important;
+  font-size:.64rem!important;
+  line-height:1.2!important;
+}
+@media(max-width:767px){
+  .petugas-app .pt-hero-summary{padding:0!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two{gap:7px!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat{
+    min-height:88px!important;
+    padding:9px 10px!important;
+  }
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-label{font-size:.64rem!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat strong{font-size:1.4rem!important}
+}
+
+
+/* Beri jarak visual yang tegas di antara dua kartu ringkasan. */
+.petugas-app .pt-hero .pt-stats.pt-stats-two{
+  column-gap:16px!important;
+  row-gap:12px!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat{
+  position:relative;
+  margin:0!important;
+  border:1px solid #eee5dc!important;
+  border-radius:13px!important;
+}
+@media(max-width:767px){
+  .petugas-app .pt-hero .pt-stats.pt-stats-two{column-gap:10px!important;row-gap:10px!important}
+}
+
+
+/* Final alignment for the two assignment summary cards */
+.petugas-app .pt-hero .pt-stats.pt-stats-two{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  column-gap:14px!important;
+  row-gap:10px!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:112px!important;
+  height:112px!important;
+  padding:12px 14px!important;
+  display:grid!important;
+  grid-template-rows:auto 14px 1fr auto!important;
+  align-content:stretch!important;
+  justify-items:start!important;
+  gap:0!important;
+  border:1px solid #eee5dc!important;
+  border-radius:13px!important;
+  background:#fff!important;
+  box-shadow:none!important;
+  text-decoration:none!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-label{
+  display:block!important; margin:0!important;
+  font-size:.70rem!important; line-height:1.25!important;
+  font-weight:750!important; color:#74685d!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category{
+  display:block!important; margin:3px 0 0!important;
+  min-height:14px!important; height:14px!important;
+  font-size:.64rem!important; line-height:14px!important;
+  font-weight:600!important; color:#8d7d6e!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category-placeholder{
+  visibility:hidden!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat strong{
+  display:block!important; align-self:center!important;
+  margin:0!important; font-size:1.55rem!important;
+  line-height:1!important; font-weight:800!important;
+  color:#bd5d16!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot{
+  display:flex!important; align-items:center!important;
+  justify-content:space-between!important;
+  width:100%!important; margin:0!important;
+  font-size:.64rem!important; line-height:1.2!important;
+  font-weight:650!important; color:#9a806b!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot i{
+  display:inline-flex!important; align-items:center!important; justify-content:center!important;
+  flex:0 0 18px!important; width:18px!important; height:18px!important;
+  margin:0!important; font-size:.9rem!important; line-height:1!important;
+  color:#bd6b2b!important;
+}
+.petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-clickable:hover{
+  transform:translateY(-1px)!important; border-color:#e8c7a8!important;
+  box-shadow:0 5px 14px rgba(88,57,29,.06)!important;
+}
+@media(max-width:767px){
+  .petugas-app .pt-hero .pt-stats.pt-stats-two{column-gap:9px!important;row-gap:9px!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat{
+    min-height:102px!important; height:102px!important; padding:10px 11px!important;
+  }
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-label{font-size:.65rem!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-category{font-size:.60rem!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat strong{font-size:1.4rem!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot{font-size:.60rem!important}
+  .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot i{font-size:.84rem!important}
+}
