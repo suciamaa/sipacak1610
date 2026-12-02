@@ -128,7 +128,20 @@ body.auth-body .auth-layout>.app-footer{display:none}
 
 .au-error{margin-top:6px;font-size:.82rem;font-weight:500;color:var(--au-danger)}
 .au-hint{display:flex;align-items:flex-start;gap:8px;margin-top:7px;font-size:.8rem;line-height:1.45;color:var(--au-ink-3)}
-.au-hint i{margin-top:1px;color:var(--au-blue)}
+ .au-hint i{margin-top:1px;color:var(--au-blue)}
+.au-hint-email{
+  align-items:flex-start;
+  margin-top:9px;
+  padding:10px 12px;
+  border:1px solid #c9e2f1;
+  border-radius:10px;
+  background:#eef7fc;
+  color:#24536b;
+  font-size:.82rem;
+  line-height:1.5;
+}
+.au-hint-email i{margin-top:2px;color:#1676a5}
+.au-hint-email strong{font-weight:750;color:#174b67}
 .au-grid>.au-hint{margin-top:-4px}
 
 .au-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.88rem}

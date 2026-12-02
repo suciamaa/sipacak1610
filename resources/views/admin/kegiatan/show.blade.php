@@ -9,12 +9,12 @@
         <a class="btn btn-outline-primary" href="{{ route('admin.kegiatan.edit', $kegiatan) }}"><i class="bi bi-pencil me-1"></i>Edit Kegiatan</a>
         <form method="POST" action="{{ route('admin.kegiatan.destroy', $kegiatan) }}" onsubmit="return confirm('Hapus kegiatan &quot;{{ e($kegiatan->nama_kegiatan) }}&quot;?\n\nSeluruh penugasan dan data administrasi kegiatan ini ikut terhapus. Tindakan ini tidak dapat dibatalkan.')">
             @csrf @method('DELETE')
-            <button class="btn btn-outline-danger" type="submit" @disabled($punyaProgress) @if($punyaProgress) title="Sudah ada progress petugas. Nonaktifkan kegiatan sebagai gantinya." @endif><i class="bi bi-trash3 me-1"></i>Hapus Kegiatan</button>
+            <button class="btn btn-outline-danger" type="submit" @disabled($kegiatan->status !== 'nonaktif') @if($kegiatan->status !== 'nonaktif') title="Ubah status kegiatan menjadi Nonaktif terlebih dahulu." @endif><i class="bi bi-trash3 me-1"></i>Hapus Kegiatan</button>
         </form>
     </div>
 </div>
-@if($punyaProgress)
-<div class="alert alert-warning py-2 small"><i class="bi bi-info-circle me-1"></i>Kegiatan ini sudah memiliki progress petugas sehingga tidak bisa dihapus. Ubah statusnya menjadi <strong>Nonaktif</strong> bila sudah tidak dipakai.</div>
+@if($kegiatan->status !== 'nonaktif')
+<div class="alert alert-warning py-2 small"><i class="bi bi-info-circle me-1"></i>Kegiatan hanya dapat dihapus jika statusnya <strong>Nonaktif</strong>. Setelah dinonaktifkan, kegiatan tetap dapat dihapus meskipun sudah memiliki petugas atau progress.</div>
 @endif
 <section class="kd-stats" aria-label="Ringkasan kegiatan ini">
     <article class="kd-stat"><span class="kd-ico is-blue"><i class="bi bi-people"></i></span><div><strong>{{ $kegiatan->penugasan->count() }}</strong><span>Penugasan petugas</span><small>@forelse($perRole as $role => $n){{ $role }} {{ $n }}{{ $loop->last ? '' : ' · ' }}@empty belum ada @endforelse</small></div></article>
@@ -49,7 +49,7 @@
             <td class="text-center text-nowrap">
                 <div class="d-inline-flex gap-1">
                     <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.penugasan.edit', $p) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
-                    <form method="POST" action="{{ route('admin.penugasan.destroy', $p) }}" onsubmit="return confirm('Hapus penugasan ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3 me-1"></i>Hapus</button></form>
+                    <form method="POST" action="{{ route('admin.penugasan.destroy', $p) }}" onsubmit="return confirm('Hapus penugasan ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit" @disabled($p->progress->isNotEmpty()) @if($p->progress->isNotEmpty()) title="Sudah memiliki progress. Nonaktifkan penugasan agar riwayat tetap tersimpan." @endif><i class="bi bi-trash3 me-1"></i>Hapus</button></form>
                 </div>
             </td>
         </tr>

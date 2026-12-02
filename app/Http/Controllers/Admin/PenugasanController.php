@@ -64,5 +64,11 @@ class PenugasanController extends Controller {
   ActivityLog::create(['user_id'=>$r->user()->id,'aksi'=>'update','entitas'=>'penugasan','entitas_id'=>$penugasan->id,'data_sebelum'=>$before,'data_sesudah'=>$penugasan->fresh()->toArray(),'ip_address'=>$r->ip()]);
   return redirect()->route('admin.kegiatan.show',$kegiatan)->with('status','Penugasan berhasil diperbarui.');
  }
- public function destroy(Request $r,Penugasan $penugasan){abort_if($penugasan->progress()->exists(),422,'Penugasan sudah memiliki progress. Ubah status menjadi nonaktif.');$penugasan->delete();return back()->with('status','Penugasan dihapus.');}
+ public function destroy(Request $r,Penugasan $penugasan){
+  if($penugasan->progress()->exists()){
+   return back()->withErrors(['penugasan'=>'Petugas tidak dapat dihapus dari kegiatan ini karena sudah memiliki riwayat progress. Ubah status penugasannya menjadi Nonaktif agar seluruh laporan tetap tersimpan.']);
+  }
+  $penugasan->delete();
+  return back()->with('status','Penugasan petugas berhasil dihapus.');
+ }
 }
