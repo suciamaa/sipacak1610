@@ -1,0 +1,329 @@
+/* SIPACAK — penyempurnaan menyeluruh tampilan perangkat phone.
+   Hanya aktif pada layar kecil; aturan desktop/tablet tidak diubah. */
+@media (max-width: 767.98px) {
+  html, body { max-width:100%; overflow-x:hidden; }
+  body { font-size:14px; line-height:1.5; }
+  img, svg, video, canvas { max-width:100%; }
+  .app-container, .admin-content, .auth-layout {
+    width:100% !important; max-width:100% !important;
+    padding-left:14px !important; padding-right:14px !important;
+  }
+  .app-container { padding-top:14px !important; padding-bottom:22px !important; }
+  .container, .container-fluid { max-width:100% !important; }
+  .row { --bs-gutter-x: .75rem; }
+  [class*="col-"] { min-width:0; }
+  .page-heading, .admin-lpd-heading, .progress-overview-heading,
+  .admin-topbar-brand, .mon-panel-head {
+    min-width:0; flex-wrap:wrap; gap:10px;
+  }
+  .page-heading h1, .page-heading h2, .admin-lpd-heading h1,
+  .admin-lpd-heading h2, .doc-page-title, .view-head h1 {
+    font-size:1.2rem !important; line-height:1.3 !important;
+    overflow-wrap:anywhere; margin-bottom:.35rem;
+  }
+  h1 { font-size:1.35rem !important; line-height:1.25 !important; }
+  h2 { font-size:1.2rem !important; line-height:1.3 !important; }
+  h3 { font-size:1.05rem !important; line-height:1.35 !important; }
+  h4, h5 { font-size:.98rem !important; line-height:1.35 !important; }
+  p, .text-secondary, .text-muted { overflow-wrap:anywhere; }
+  .card { min-width:0; border-radius:14px; }
+  .card.p-3, .card.p-4, .admin-lpd-card { padding:13px !important; }
+  .card-body { min-width:0; padding:13px !important; }
+  .btn { font-size:.84rem; line-height:1.35; white-space:normal; }
+  .btn:not(.btn-sm) { min-height:42px; }
+  .btn-sm { min-height:36px; padding:.42rem .65rem; font-size:.78rem; }
+  .form-label, label { font-size:.82rem; margin-bottom:.35rem; }
+  .form-control, .form-select, .form-check-label {
+    font-size:16px !important; max-width:100%; min-width:0;
+  }
+  .form-text, .invalid-feedback, .valid-feedback { font-size:.75rem; }
+  .table-responsive { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .table-responsive > .table { min-width:620px; }
+  .table td, .table th { padding:.55rem .6rem; font-size:.78rem; vertical-align:middle; }
+  .alert { padding:10px 12px; font-size:.82rem; overflow-wrap:anywhere; }
+  .badge { font-size:.7rem; white-space:normal; }
+  .app-footer { font-size:.72rem; line-height:1.45; text-align:center; padding:16px 8px 8px; }
+  .app-navbar { min-height:56px; }
+  .app-navbar > .container { padding-left:14px; padding-right:14px; }
+  .profile-trigger { max-width: min(52vw, 220px); gap:7px; }
+  .profile-name { max-width:34vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.78rem; }
+  .profile-role { font-size:.68rem; }
+
+  /* Admin shell and dashboard */
+  .admin-shell, .admin-main, .admin-content { min-width:0; width:100%; }
+  .admin-topbar { padding:10px 14px !important; gap:8px; flex-wrap:wrap; }
+  .admin-topbar-brand { flex:1 1 100%; }
+  .admin-topbar-brand strong { font-size:.95rem; }
+  .admin-topbar-actions { width:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .admin-topbar-date, .admin-topbar-user { font-size:.72rem; }
+  .admin-topbar-logout { margin-left:auto; }
+  .admin-welcome-hero { padding:18px 15px !important; border-radius:16px; }
+  .admin-welcome-copy { min-width:0; }
+  .admin-welcome-copy h1, .admin-welcome-copy h2 { font-size:1.35rem !important; }
+  .admin-welcome-tagline { font-size:.8rem !important; }
+  .admin-welcome-art { display:none !important; }
+  .stat-card { padding:12px !important; }
+  .stat-card .fs-3 { font-size:1.35rem !important; }
+  .stat-card .text-secondary { font-size:.72rem !important; }
+  .ad-metrics { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px !important; }
+  .ad-metric { min-width:0; padding:11px !important; }
+  .ad-metric strong, .ad-metric .value { font-size:1.2rem !important; }
+  .admin-feature-card { padding:14px !important; }
+
+  /* Monitoring, LPD, kwitansi and detail views */
+  .mon-filter { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:10px !important; padding:12px !important; }
+  .mon-filter-field, .mon-grow { min-width:0 !important; width:100%; }
+  .mon-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .mon-chip { font-size:.72rem; max-width:100%; }
+  .admin-lpd-page, .admin-lpd-fields-page, .admin-lpd-view { width:100%; min-width:0; }
+  .admin-lpd-heading { align-items:flex-start !important; }
+  .admin-lpd-heading > * { min-width:0; }
+  .admin-lpd-card-head { gap:8px; flex-wrap:wrap; }
+  .admin-lpd-table { min-width:650px; }
+  .view-grid { grid-template-columns:minmax(0,1fr) !important; }
+  .view-item { min-width:0; }
+  .admin-lpd-page .row { --bs-gutter-y:.75rem; }
+  .assignment-builder-card { padding:13px !important; }
+
+  /* Petugas dashboard and progress */
+  .pt-hero-inner { width:100% !important; padding:17px 0 !important; }
+  .pt-hero h1 { font-size:1.35rem !important; }
+  .pt-hero-summary, .pt-summary-heading { font-size:.82rem !important; }
+  .pt-stats { gap:8px !important; }
+  .pt-stat strong { font-size:1.2rem !important; }
+  .pt-stat span { font-size:.67rem !important; }
+  .pt-item { min-width:0; }
+  .pf, .pf-panel, .pf-hero { min-width:0; max-width:100%; }
+  .pf-hero { padding:15px !important; }
+  .pf-hero h1, .pf-hero h2 { font-size:1.2rem !important; }
+  .pf-panel { padding:13px !important; }
+  .pf-date { gap:9px !important; }
+  .pf-date-field { min-width:0; width:100%; }
+  .progress-overview-copy, .progress-assignment-meta { min-width:0; }
+  .progress-history-heading { padding:12px !important; }
+  .progress-download-area { min-width:0; }
+  .progress-card-list { padding:8px 0 !important; }
+  .progress-day-dropdown-content .progress-day-detail { grid-template-columns:86px minmax(0,1fr) !important; }
+  .progress-day-summary-date strong { font-size:.85rem !important; }
+  .progress-day-summary-date span, .progress-day-summary-meta { font-size:.72rem !important; }
+  .progress-day-dropdown-actions { gap:7px; }
+  .progress-day-dropdown-actions .btn { font-size:.76rem; padding-inline:7px; }
+  .doc-card-list { padding:8px 0 !important; }
+
+  /* Input progress: hindari elemen melebar keluar layar */
+  .progress-form, .progress-form * { min-width:0; }
+  .progress-form .row { --bs-gutter-x:.65rem; }
+  .progress-form .form-control, .progress-form .form-select { width:100%; }
+  .progress-form textarea { min-height:100px; }
+  .progress-form .documentation-file-area,
+  .progress-form .doc-photo-controls { width:100%; max-width:100%; }
+  .progress-form .doc-visible-file { width:100%; max-width:100%; font-size:.78rem; }
+  .progress-form .documentation-remove { flex:0 0 auto; }
+  .progress-form .documentation-photo,
+  .progress-form .documentation-preview,
+  .progress-form .doc-preview { max-width:100%; }
+  .progress-form img { max-width:100%; height:auto; }
+  .progress-form .form-section-title { font-size:.92rem !important; }
+
+  /* Auth pages share the same compact phone typography */
+  .auth-layout { padding:14px !important; }
+  .auth-page { width:100%; min-height:100svh; padding:16px 0 !important; }
+  .auth-wrap { width:100% !important; max-width:460px !important; gap:14px !important; }
+  .auth-brand { gap:5px !important; }
+  .auth-brand strong { font-size:1.35rem !important; }
+  .auth-brand-desc, .auth-brand-org { font-size:.75rem !important; line-height:1.4; }
+  .auth-card { width:100%; padding:18px 15px !important; border-radius:16px !important; }
+  .auth-head h1 { font-size:1.25rem !important; line-height:1.3; }
+  .auth-head p { font-size:.8rem !important; }
+  .auth-foot { font-size:.7rem !important; }
+}
+
+@media (max-width: 575.98px) {
+  body { font-size:13.5px; }
+  .app-container, .admin-content, .auth-layout { padding-left:12px !important; padding-right:12px !important; }
+  .page-heading h1, .page-heading h2, .admin-lpd-heading h1,
+  .admin-lpd-heading h2, .doc-page-title { font-size:1.1rem !important; }
+  .pt-hero h1 { font-size:1.25rem !important; }
+  .pt-stats { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .pt-stat:last-child:nth-child(odd) { grid-column:1/-1; }
+  .progress-day-dropdown-content .progress-day-detail { grid-template-columns:1fr !important; gap:3px !important; }
+  .progress-day-time { font-size:.78rem; }
+  .progress-day-place { font-size:.8rem; }
+  .progress-day-dropdown-actions { flex-wrap:wrap; }
+  .progress-day-dropdown-actions form,
+  .progress-day-dropdown-actions a,
+  .progress-day-dropdown-actions button { flex:1 1 42%; }
+  .admin-topbar-date { display:none; }
+  .admin-topbar-user { max-width:65%; overflow-wrap:anywhere; }
+  .mon-chips { gap:5px; }
+  .auth-card { padding:16px 13px !important; }
+}
+
+@media (max-width: 360px) {
+  .app-brand { font-size:.88rem !important; }
+  .profile-avatar { width:34px; height:34px; }
+  .pt-stat { padding:9px 6px !important; }
+  .pt-stat span { font-size:.62rem !important; }
+  .btn { font-size:.78rem; }
+}
+
+/* FINAL PHONE OVERRIDES — layout penuh, proporsional, tanpa outline kartu auth */
+@media (max-width: 767.98px) {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { width:100%; max-width:100%; overflow-x:clip; }
+  .app-container, .admin-content, .auth-layout,
+  .pt-hero-inner, .pf, .pf-panel, .progress-form,
+  .admin-lpd-page, .admin-lpd-fields-page, .admin-lpd-view {
+    min-width:0 !important; max-width:100% !important;
+  }
+  .app-container, .admin-content {
+    width:100% !important; margin-left:auto !important; margin-right:auto !important;
+  }
+  .row { min-width:0; }
+  .row > *, .d-flex > *, .card-body > * { min-width:0; }
+  .card, .pt-activity-card, .pt-filters, .pf-panel,
+  .progress-card, .doc-card, .admin-lpd-card { max-width:100%; }
+  .pt-hero-inner { width:calc(100% - 28px) !important; }
+  .pt-hero-summary { width:100% !important; max-width:none !important; }
+  .pt-hero .pt-stats.pt-stats-two {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    width:100% !important;
+    gap:10px !important;
+  }
+  .pt-hero .pt-stats.pt-stats-two > .pt-stat,
+  .pt-hero .pt-stats.pt-stats-two > .pt-stat:last-child,
+  .pt-hero .pt-stats.pt-stats-two > .pt-stat:last-child:nth-child(odd) {
+    grid-column:1 / -1 !important;
+    width:100% !important; min-width:0 !important; max-width:none !important;
+    min-height:94px !important; padding:12px 14px !important;
+  }
+  .pt-hero .pt-stats.pt-stats-two .pt-stat-label { font-size:.76rem !important; }
+  .pt-hero .pt-stats.pt-stats-two .pt-stat-category,
+  .pt-hero .pt-stats.pt-stats-two .pt-stat-foot { font-size:.68rem !important; }
+  .pt-hero .pt-stats.pt-stats-two .pt-stat strong { font-size:1.55rem !important; }
+  .pt-hero .pt-summary-heading { font-size:.68rem !important; }
+
+  /* Auth: tidak menambahkan garis/border luar pada kartu di layar HP. */
+  .auth-layout, .auth-page, .auth-wrap, .auth-main { width:100% !important; max-width:100% !important; }
+  .auth-card {
+    border:0 !important; outline:0 !important;
+    box-shadow:0 8px 24px rgba(70,52,34,.055) !important;
+  }
+  .auth-wrap, .auth-main { min-width:0 !important; }
+  .auth-brand-desc, .auth-brand-org { overflow-wrap:anywhere; }
+
+  /* Form dan kontrol selalu mengikuti lebar kolom. */
+  input, select, textarea, .form-control, .form-select,
+  .au-input, .au-input .form-control { max-width:100%; min-width:0; }
+  .au-grid { grid-template-columns:minmax(0,1fr) !important; }
+  .au-full { grid-column:1 / -1; }
+  .pt-filters { grid-template-columns:minmax(0,1fr) !important; }
+  .pt-filters > *, .pt-search-wrap, .pt-filter-control { width:100%; min-width:0; }
+  .pt-filter-submit, .pt-filter-reset { width:100%; justify-content:center; }
+  .nav-tabs { max-width:100%; overflow-x:auto; flex-wrap:nowrap !important; }
+  .nav-tabs .nav-link { white-space:nowrap; font-size:.76rem; }
+  .table-responsive { max-width:100%; }
+  .progress-form .row > [class*="col-"] { width:100%; }
+}
+
+@media (max-width: 575.98px) {
+  body { font-size:13px; }
+  .app-container, .admin-content { padding-left:12px !important; padding-right:12px !important; }
+  .app-navbar .container { max-width:100%; padding-left:12px !important; padding-right:12px !important; }
+  .pt-hero-inner { width:calc(100% - 24px) !important; padding:20px 0 !important; }
+  .pt-hero h1 { font-size:1.35rem !important; line-height:1.25 !important; }
+  .pt-hero-copy > p { font-size:.8rem !important; }
+  .pt-hero-note { font-size:.7rem !important; }
+  .page-heading h1, .page-heading h2, .admin-lpd-heading h1,
+  .admin-lpd-heading h2, .doc-page-title, .view-head h1 { font-size:1.05rem !important; }
+  .card-body { padding:11px !important; }
+  .auth-layout { padding:10px !important; }
+  .auth-page { padding:12px 0 !important; }
+  .auth-card { padding:15px 12px !important; border-radius:14px !important; }
+  .auth-head h1 { font-size:1.12rem !important; }
+  .auth-head p { font-size:.76rem !important; }
+  .auth-foot { font-size:.66rem !important; }
+}
+
+
+/* AUTH PHONE EDGE RESET — final override for login/register/password pages.
+   Remove the inherited main-container inset that creates visible side rails. */
+@media (max-width: 767.98px) {
+  html, body.auth-body {
+    width: 100% !important;
+    min-width: 320px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+    background: #fff9f0 !important;
+  }
+
+  body.auth-body .auth-layout {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100svh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+  }
+
+  body.auth-body .auth-page {
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100svh !important;
+    margin: 0 !important;
+    padding: 16px 12px 24px !important;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: #fff9f0 !important;
+  }
+
+  body.auth-body .auth-wrap,
+  body.auth-body .auth-main {
+    width: 100% !important;
+    max-width: 460px !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+  }
+
+  body.auth-body .auth-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 5px 18px rgba(70, 52, 34, .045) !important;
+  }
+
+  body.auth-body .auth-card::before {
+    left: 0 !important;
+    right: 0 !important;
+    height: 4px !important;
+  }
+
+  body.auth-body .auth-brand-logo,
+  body.auth-body .auth-brand-org {
+    border: 0 !important;
+    outline: 0 !important;
+  }
+
+  body.auth-body .auth-foot {
+    margin-top: 2px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  body.auth-body .auth-page { padding: 12px 10px 20px !important; }
+  body.auth-body .auth-card { padding: 17px 14px 19px !important; }
+  body.auth-body .auth-brand-logo { width: 54px !important; height: 54px !important; }
+  body.auth-body .auth-brand strong { font-size: 1.3rem !important; }
+  body.auth-body .auth-brand-desc { font-size: .72rem !important; }
+}
