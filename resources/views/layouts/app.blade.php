@@ -27,7 +27,7 @@
     {{-- Harus PALING AKHIR: pasangan warna ikon + gaya form/penugasan/petugas yang final. --}}
     <link href="{{ asset('assets/css/sipacak-ui-fix.css') }}?v={{ @filemtime(public_path('assets/css/sipacak-ui-fix.css')) }}" rel="stylesheet">
 @endunless
-    <link href="{{ asset('assets/css/sipacak-mobile-global.css') }}?v=20261201-mobile-v2" rel="stylesheet">
+    <link href="{{ asset('assets/css/sipacak-mobile-global.css') }}?v=20261203-mobile-v3" rel="stylesheet">
 </head>
 <body class="{{ $isAuth ? 'auth-body' : (auth()->check() && auth()->user()->role === 'petugas' ? 'petugas-app' : '') }}">
 @if(auth()->check() && auth()->user()->role === 'admin')
