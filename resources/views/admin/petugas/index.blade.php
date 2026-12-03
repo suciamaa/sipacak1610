@@ -64,6 +64,9 @@
         <a class="btn btn-sm {{ $jenis === 'semua' ? 'btn-dark' : 'btn-outline-secondary' }}" href="{{ route('admin.petugas.index', ['jenis' => 'semua', 'q' => $search]) }}">Semua <span class="ms-1">{{ $counts['total'] }}</span></a>
         <a class="btn btn-sm {{ $jenis === 'mitra' ? 'btn-success' : 'btn-outline-success' }}" href="{{ route('admin.petugas.index', ['jenis' => 'mitra', 'q' => $search]) }}">Mitra <span class="ms-1">{{ $counts['mitra'] }}</span></a>
         <a class="btn btn-sm {{ $jenis === 'organik_bps' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.petugas.index', ['jenis' => 'organik_bps', 'q' => $search]) }}">Organik BPS <span class="ms-1">{{ $counts['organik'] }}</span></a>
+        @if($counts['belum'] > 0)
+            <a class="btn btn-sm {{ $jenis === 'belum' ? 'btn-warning' : 'btn-outline-warning' }}" href="{{ route('admin.petugas.index', ['jenis' => 'belum', 'q' => $search]) }}">Belum ditentukan <span class="ms-1">{{ $counts['belum'] }}</span></a>
+        @endif
     </div>
 
     <div class="table-responsive">
@@ -103,7 +106,7 @@
         </table>
     </div>
     @if($petugas->hasPages())
-        <div class="mt-3">{{ $petugas->links() }}</div>
+        <div class="mt-3">{{ $petugas->links('pagination::bootstrap-5') }}</div>
     @endif
     <div class="small text-secondary mt-2">Menampilkan {{ $petugas->firstItem() ?? 0 }}–{{ $petugas->lastItem() ?? 0 }} dari {{ $petugas->total() }} petugas.</div>
 </div>
