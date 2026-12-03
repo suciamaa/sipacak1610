@@ -53,8 +53,8 @@
 <nav class="navbar navbar-expand-lg navbar-dark app-navbar">
     <div class="container">
         <a class="navbar-brand app-brand" href="{{ auth()->check() ? route('dashboard') : route('login') }}">
-            <span class="app-brand-mark"><i class="bi bi-grid-1x2-fill"></i></span>
-            <span class="app-brand-copy">SIPACAK<small>Sistem Laporan Administrasi Cepat Akurat<br>BPS Kabupaten Ogan Ilir</small></span>
+            <span class="app-brand-mark app-brand-logo-wrap"><img class="app-brand-logo" src="{{ asset('assets/images/logo-bps.webp') }}?v=20261203" alt="Logo BPS"></span>
+            <span class="app-brand-copy"><span class="brand-wordmark"><span class="brand-si">SI</span><span class="brand-pa">PA</span><span class="brand-cak">CAK</span></span><small class="app-brand-org">BPS Kabupaten Ogan Ilir</small></span>
         </a>
         @auth
         <div class="ms-auto profile-menu dropdown">

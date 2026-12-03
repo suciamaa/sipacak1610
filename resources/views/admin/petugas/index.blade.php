@@ -77,7 +77,6 @@
                     <th style="min-width:150px">Jenis petugas</th>
                     <th style="min-width:190px">Email / Username</th>
                     <th style="min-width:145px">Nomor WhatsApp</th>
-                    <th style="min-width:175px">Wilayah asal</th>
                     <th style="min-width:125px">Tanggal daftar</th>
                 </tr>
             </thead>
@@ -96,7 +95,6 @@
                         </td>
                         <td><div>{{ $item->user->email ?? '-' }}</div><div class="small text-secondary">{{ $item->user->username ?? '-' }}</div></td>
                         <td class="text-nowrap">{{ $item->nomor_whatsapp ?: '-' }}</td>
-                        <td><div>{{ $item->kecamatanAsal->nama_kecamatan ?? '-' }}</div>@if($item->desaKelurahanAsal)<div class="small text-secondary">{{ $item->desaKelurahanAsal->nama_wilayah }} ({{ ucfirst($item->desaKelurahanAsal->jenis_wilayah) }})</div>@endif</td>
                         <td class="text-nowrap">{{ optional($item->user->created_at ?? $item->created_at)->format('d/m/Y') }}</td>
                     </tr>
                 @empty

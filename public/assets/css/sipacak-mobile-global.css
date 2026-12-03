@@ -872,3 +872,125 @@
     padding-bottom: 24px !important;
   }
 }
+
+
+/* BRANDING NAVBAR — desktop dan phone memakai susunan yang sama. */
+.brand-wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+    font-weight: 800;
+    letter-spacing: -.045em;
+    line-height: 1;
+}
+.brand-wordmark .brand-si { color: #1686cf !important; }
+.brand-wordmark .brand-pa { color: #269b55 !important; }
+.brand-wordmark .brand-cak { color: #ed861b !important; }
+.app-brand-copy {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    line-height: 1;
+}
+.app-brand-copy .app-brand-org {
+    display: block !important;
+    color: #171717 !important;
+    font-size: .68rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: .01em;
+    white-space: nowrap;
+}
+.app-brand-logo-wrap {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+.app-brand-logo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent !important;
+}
+.app-navbar .container {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+.app-navbar .app-brand {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 9px;
+    min-width: 0;
+    margin-right: 8px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    text-decoration: none;
+}
+@media (max-width: 767.98px) {
+    .app-navbar .container { padding-left: 12px; padding-right: 12px; }
+    .app-navbar .app-brand { gap: 7px; flex: 0 1 auto; }
+    .app-brand-logo-wrap { width: 36px; height: 36px; }
+    .app-brand-copy .brand-wordmark { font-size: 1.12rem; }
+    .app-brand-copy .app-brand-org { font-size: .59rem; }
+    .app-navbar .profile-menu { flex: 0 0 auto; margin-left: auto !important; }
+    .app-navbar .profile-trigger { max-width: 100%; }
+}
+@media (max-width: 380px) {
+    .app-brand-logo-wrap { width: 32px; height: 32px; }
+    .app-brand-copy .brand-wordmark { font-size: 1rem; }
+    .app-brand-copy .app-brand-org { font-size: .54rem; }
+    .app-navbar .app-brand { gap: 6px; }
+}
+/* Override ikon-box navbar lama khusus pembungkus logo BPS. */
+:root:root body .app-navbar .app-brand-mark.app-brand-logo-wrap {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: inherit !important;
+}
+
+/* Pastikan identitas BPS tetap terlihat pada navbar petugas di perangkat HP.
+   Override aturan lama yang menyembunyikan .app-brand small pada breakpoint mobile. */
+@media (max-width: 767.98px) {
+    body.petugas-app nav.navbar.app-navbar .app-brand .app-brand-copy .app-brand-org {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        color: #171717 !important;
+        font-size: .57rem !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        letter-spacing: 0 !important;
+        white-space: nowrap !important;
+        max-width: none !important;
+        margin-top: 3px !important;
+    }
+    body.petugas-app nav.navbar.app-navbar .app-brand .app-brand-copy {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        min-width: 0 !important;
+    }
+}
+@media (max-width: 380px) {
+    body.petugas-app nav.navbar.app-navbar .app-brand .app-brand-copy .app-brand-org {
+        font-size: .53rem !important;
+    }
+}

@@ -4,7 +4,7 @@
 @section('content')
 <section class="admin-welcome-hero">
  <div class="admin-welcome-copy"><span class="admin-welcome-eyebrow"><i class="bi bi-stars"></i> Sistem kerja lapangan BPS Kabupaten Ogan Ilir</span>
-  <h1>Selamat datang di <span>SIPACAK</span></h1>
+  <h1>Selamat datang di <span class="brand-wordmark"><span class="brand-si">SI</span><span class="brand-pa">PA</span><span class="brand-cak">CAK</span></span></h1>
   <h2 class="admin-welcome-tagline">Sistem Laporan Lapangan dan Administrasi Cepat Akurat</h2>
   <p>Platform yang membantu pengelolaan kegiatan di BPS Kabupaten Ogan Ilir. Mengelola penugasan petugas, pemantauan progress, serta dokumen administrasi dalam satu alur kerja yang terintegrasi.</p>
  </div><div class="admin-welcome-art"><div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div><div class="welcome-icon"><i class="bi bi-clipboard2-data"></i></div><span class="welcome-float float-a"><i class="bi bi-people-fill"></i> Penugasan</span><span class="welcome-float float-b"><i class="bi bi-graph-up-arrow"></i> Monitoring</span><span class="welcome-float float-c"><i class="bi bi-file-earmark-check"></i> Administrasi</span></div>

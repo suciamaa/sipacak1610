@@ -11,9 +11,9 @@
     <div class="auth-wrap @hasSection('wide') is-wide @endif">
         <a class="auth-brand" href="{{ route('login') }}">
             <span class="auth-brand-logo"><img src="{{ asset('assets/images/logo-bps.svg') }}" alt="Logo BPS"></span>
-            <strong>SIPACAK</strong>
+            <strong class="brand-wordmark"><span class="brand-si">SI</span><span class="brand-pa">PA</span><span class="brand-cak">CAK</span></strong>
             <span class="auth-brand-desc">Sistem Laporan Lapangan dan Administrasi Cepat Akurat</span>
-            <span class="auth-brand-org">BPS Kabupaten Ogan Ilir</span>
+            <span class="auth-brand-org brand-org-black">BPS Kabupaten Ogan Ilir</span>
         </a>
         <div class="auth-main">
         <section class="auth-card" aria-labelledby="auth-title">
