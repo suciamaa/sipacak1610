@@ -87,7 +87,18 @@
 @endsection
 @push('styles')
 <style>
-.assignment-builder-card{border:1px solid #f0e3d6;border-radius:20px;background:#fff;box-shadow:0 8px 28px rgba(80,52,25,.045)}
+.assignment-builder-card{border:1px solid #f0e3d6;border-radius:20px;background:#fff;box-shadow:0 8px 28px rgba(80,52,25,.045);padding:clamp(18px,2.4vw,30px)!important}
+.assignment-builder-card>.d-flex{margin-bottom:22px!important}
+.assignment-group{margin-bottom:4px}
+.assignment-group .row{row-gap:16px}
+.staff-dropdown-menu{padding:13px}
+.staff-picker{gap:9px}
+.staff-option{min-height:58px}
+:root:root body #assignment-groups .staff-option:has(.staff-checkbox:checked) .staff-option-info strong{color:#332b24!important}
+:root:root body #assignment-groups .staff-option:has(.staff-checkbox:checked) .staff-option-info small{color:#74685e!important}
+:root:root body #assignment-groups .staff-option:has(.staff-checkbox:checked){background:#fff2e4!important;border-color:#e8791b!important}
+:root:root body #assignment-groups .staff-option-info strong{color:#332b24!important}
+:root:root body #assignment-groups .staff-option-info small{color:#81766c!important}
 .assignment-group{border-color:#eee2d6!important;background:#fffdfa}
 .assignment-step{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#fff0e2;color:#bd5d16;font-weight:800}
 .staff-dropdown{position:relative}

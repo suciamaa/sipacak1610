@@ -38,7 +38,7 @@ class KwitansiController extends Controller
                 ),
             ]))->sortBy(fn ($row) => $row['progress']->tanggal)->values();
 
-        return view('admin.kwitansi.index', compact('kegiatan', 'admin', 'rows'));
+        return view('admin.kwitansi.index', compact('kegiatan', 'admin', 'rows', 'subId'));
     }
 
     public function template(Kegiatan $kegiatan)
@@ -285,11 +285,30 @@ class KwitansiController extends Controller
 
     public function generate(Kegiatan $kegiatan, $progress, DocumentService $service)
     {
-        $assignment = $kegiatan->penugasan()->with('progress')->findOrFail(request('penugasan_id'));
+        $assignment = $kegiatan->penugasan()->with('petugas', 'progress')->findOrFail(request('penugasan_id'));
+        $subId = request('sub_kegiatan_id');
+        if ($subId) {
+            $kegiatan->subKegiatan()->findOrFail($subId);
+            abort_unless((int) $assignment->sub_kegiatan_id === (int) $subId, 404);
+        }
+
         $day = $assignment->progress->firstWhere('id', (int) $progress);
         abort_unless($day, 404);
+
         $document = $service->kwitansi($assignment, $day);
-        $assignment->loadMissing('petugas', 'kegiatan');
-        return response()->download(Storage::disk('local')->path($document->file_pdf), DocumentFilename::make('kwitansi', $kegiatan->nama_kegiatan, $assignment->petugas->nama_lengkap, $day->tanggal));
+        $disk = Storage::disk('local');
+        abort_unless($document->file_pdf && $disk->exists($document->file_pdf), 404, 'File PDF kwitansi tidak ditemukan di penyimpanan. Periksa izin tulis storage/app/private.');
+
+        $filename = DocumentFilename::make(
+            'kwitansi',
+            $kegiatan->nama_kegiatan,
+            $assignment->petugas->nama_lengkap,
+            $day->tanggal
+        );
+
+        return $disk->download($document->file_pdf, $filename, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

@@ -81,6 +81,7 @@
                         <form method="POST" action="{{ route('admin.kwitansi.generate', [$kegiatan, $row['progress']->id]) }}">
                             @csrf
                             <input type="hidden" name="penugasan_id" value="{{ $row['assignment']->id }}">
+                            @if($subId)<input type="hidden" name="sub_kegiatan_id" value="{{ $subId }}">@endif
                             <button class="btn btn-sm btn-success">Generate / Download PDF</button>
                         </form>
                     @else

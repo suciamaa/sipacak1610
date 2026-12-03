@@ -60,7 +60,17 @@
 </div>
 @endif
 <style>
-.kd-subsection{width:100%;border:1px solid #e8e4de;border-radius:16px;box-shadow:0 4px 18px rgba(40,35,28,.035)}
+.kd-stats{margin:22px 0 26px!important;gap:16px}
+.kd-period{margin:0 0 26px!important;padding:20px 22px!important}
+.kd-menu{margin:0 0 26px!important;gap:16px}
+.kd-menu+.card{margin-top:0!important;padding:clamp(18px,2.2vw,28px)!important}
+.kd-menu .kd-card{min-height:96px;padding:18px 20px!important}
+.kd-subsection{width:100%;margin:26px 0 0!important;border:1px solid #e8e4de;border-radius:16px;box-shadow:0 4px 18px rgba(40,35,28,.035);padding:clamp(18px,2.2vw,28px)!important}
+.kd-subsection-heading{max-width:900px}
+.kd-subsection .kd-sub-form{row-gap:18px!important;margin-top:20px!important;margin-bottom:26px!important}
+.kd-subsection .kd-sub-table-wrap{margin-top:6px}
+.kd-subsection .table td,.kd-subsection .table th{padding:15px 16px!important}
+@media(max-width:767.98px){.kd-stats{margin:16px 0 20px!important;gap:12px}.kd-period{margin-bottom:20px!important;padding:16px!important}.kd-menu{gap:12px;margin-bottom:20px!important}.kd-subsection{margin-top:20px!important}.kd-subsection .kd-sub-form{row-gap:14px!important;margin-bottom:20px!important}}
 .kd-subsection-heading{max-width:900px}.kd-subsection-heading h5{font-weight:750;color:#24211e}
 .kd-count-badge{white-space:nowrap;padding:.45rem .75rem;border-radius:999px}
 .kd-sub-form .form-label{font-size:.88rem;font-weight:650;color:#4b4945;margin-bottom:.45rem}

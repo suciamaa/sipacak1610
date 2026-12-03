@@ -35,7 +35,10 @@ class DokumenController extends Controller
             $day->setRelation('kwitansi', collect([
                 Kwitansi::where('penugasan_id', $penugasan->id)->whereDate('tanggal', $day->tanggal)->first(),
             ])->filter());
-            $day->kwitansi_data = $penugasan->kegiatan->administrasiKwitansi?->rows()
+            $adminKwitansi = $penugasan->kegiatan->administrasiKwitansi()
+                ->where('sub_kegiatan_id', $penugasan->sub_kegiatan_id)
+                ->first();
+            $day->kwitansi_data = $adminKwitansi?->rows()
                 ->where('penugasan_id', $penugasan->id)
                 ->whereDate('tanggal', $day->tanggal)
                 ->where('status_matching', 'cocok')
@@ -146,8 +149,10 @@ class DokumenController extends Controller
 
     private function downloadKwitansiBundle(Penugasan $penugasan, $documents)
     {
-        $admin = $penugasan->kegiatan->administrasiKwitansi;
-        abort_unless($admin, 404, 'Data administrasi kwitansi belum tersedia.');
+        $admin = $penugasan->kegiatan->administrasiKwitansi()
+            ->where('sub_kegiatan_id', $penugasan->sub_kegiatan_id)
+            ->first();
+        abort_unless($admin, 404, 'Data administrasi kwitansi untuk kegiatan ini belum tersedia.');
         $items = [];
 
         foreach ($documents as $document) {

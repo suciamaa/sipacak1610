@@ -3,7 +3,18 @@
 @section('page_title', 'Kelola Sub Kegiatan')
 @section('content')
 <style>
-.subdash{--sd-blue:#0093dd;--sd-orange:#ea891b;--sd-green:#68b92e;color:#263445;width:100%;min-width:0}
+.subdash{--sd-blue:#0093dd;--sd-orange:#ea891b;--sd-green:#68b92e;color:#263445;width:100%;min-width:0;display:flex;flex-direction:column;gap:22px}
+.subdash>.sd-head,.subdash>.sd-grid,.subdash>.sd-panel{margin:0!important}
+.subdash .sd-panel{padding:clamp(18px,2.2vw,28px);margin:0!important}
+.subdash .sd-panel>h5{margin-bottom:8px}
+.subdash .sd-panel>p{margin-bottom:18px}
+.subdash .sd-panel .d-flex.mb-3{margin-bottom:20px!important}
+.subdash .sd-actions{margin-top:20px;gap:16px}
+.subdash .sd-action{padding:20px;min-height:100px}
+.subdash .sd-panel .table-responsive{margin-top:8px}
+.subdash .sd-panel .table th{padding:16px 18px}
+.subdash .sd-panel .table td{padding:16px 18px}
+@media(max-width:575.98px){.subdash{gap:16px}.subdash .sd-panel{padding:16px}.subdash .sd-actions{gap:12px}.subdash .sd-action{padding:16px;min-height:88px}.subdash .sd-panel .table th,.subdash .sd-panel .table td{padding:13px 14px}}
 .subdash .sd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin:12px 0 22px}
 .subdash .sd-eyebrow{font-size:.75rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#718096;margin-bottom:6px}
 .subdash h2{font-size:clamp(1.45rem,2.5vw,2rem);font-weight:750;margin:0 0 6px;color:#172b4d}
