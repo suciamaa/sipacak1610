@@ -16,6 +16,7 @@
 @if($kegiatan->status !== 'nonaktif')
 <div class="alert alert-warning py-2 small"><i class="bi bi-info-circle me-1"></i>Kegiatan hanya dapat dihapus jika statusnya <strong>Nonaktif</strong>. Setelah dinonaktifkan, kegiatan tetap dapat dihapus meskipun sudah memiliki petugas atau progress.</div>
 @endif
+
 <section class="kd-stats" aria-label="Ringkasan kegiatan ini">
     <article class="kd-stat"><span class="kd-ico is-blue"><i class="bi bi-people"></i></span><div><strong>{{ $kegiatan->penugasan->count() }}</strong><span>Penugasan petugas</span><small>@forelse($perRole as $role => $n){{ $role }} {{ $n }}{{ $loop->last ? '' : ' · ' }}@empty belum ada @endforelse</small></div></article>
     <article class="kd-stat"><span class="kd-ico is-green"><i class="bi bi-journal-check"></i></span><div><strong>{{ $totalProgress }}</strong><span>Progress harian</span><small>{{ $inputHariIni }} petugas input hari ini</small></div></article>
@@ -26,6 +27,7 @@
     <div class="kd-period-top"><strong>Periode kegiatan</strong><span>{{ $sisaHari > 0 ? 'Sisa '.$sisaHari.' hari' : 'Periode berakhir' }} · {{ $durasi }} hari total</span></div>
     <div class="kd-bar" role="progressbar" aria-valuenow="{{ $persenWaktu }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ $persenWaktu }}%"></i></div>
 </section>
+@if($kegiatan->subKegiatan->isEmpty())
 <div class="kd-menu">
     <a class="kd-card" href="{{ route('admin.penugasan.create', $kegiatan) }}"><span class="kd-ico is-green"><i class="bi bi-person-plus"></i></span><div><strong>Assign Petugas</strong><span>Tetapkan petugas, wilayah, dan role.</span></div><i class="bi bi-chevron-right kd-go"></i></a>
     <a class="kd-card" href="{{ route('admin.monitoring.index', $kegiatan) }}"><span class="kd-ico is-blue"><i class="bi bi-clipboard-data"></i></span><div><strong>Monitoring Progress</strong><span>Pantau input harian setiap petugas.</span></div><i class="bi bi-chevron-right kd-go"></i></a>
@@ -56,4 +58,60 @@
     @empty<tr><td colspan="6" class="text-center text-secondary py-4">Belum ada petugas ditugaskan.</td></tr>@endforelse
     </tbody></table></div>
 </div>
+@endif
+<style>
+.kd-subsection{width:100%;border:1px solid #e8e4de;border-radius:16px;box-shadow:0 4px 18px rgba(40,35,28,.035)}
+.kd-subsection-heading{max-width:900px}.kd-subsection-heading h5{font-weight:750;color:#24211e}
+.kd-count-badge{white-space:nowrap;padding:.45rem .75rem;border-radius:999px}
+.kd-sub-form .form-label{font-size:.88rem;font-weight:650;color:#4b4945;margin-bottom:.45rem}
+.kd-sub-form .form-control,.kd-sub-form .form-select{min-height:46px;border-color:#dedbd5;border-radius:10px;width:100%}
+.kd-add-sub-btn{min-height:44px;padding:.65rem 1.15rem;border-radius:10px;font-weight:650}
+.kd-sub-table-wrap{width:100%;border:1px solid #ece8e2;border-radius:12px;overflow:hidden}
+.kd-sub-table-wrap .table{width:100%;min-width:760px;margin:0}
+.kd-sub-table-wrap thead th{background:#fbf9f6;color:#817b72;font-size:.75rem;letter-spacing:.045em;text-transform:uppercase;font-weight:750;padding:1rem 1.1rem;border-bottom:1px solid #eee9e2;white-space:nowrap}
+.kd-sub-table-wrap tbody td{padding:1rem 1.1rem;border-color:#f0ede8}
+.kd-sub-row-actions{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;flex-wrap:nowrap;white-space:nowrap}
+.kd-sub-row-actions .btn{min-height:38px;border-radius:9px;padding:.45rem .75rem;font-weight:600}
+.kd-sub-row-actions form{margin:0}
+.kd-manage-sub-btn{background:#c65b08;border-color:#c65b08}.kd-manage-sub-btn:hover{background:#a94d05;border-color:#a94d05}
+@media(max-width:767.98px){.kd-subsection{padding:1rem!important}.kd-sub-row-actions{justify-content:flex-start;flex-wrap:wrap;white-space:normal}.kd-sub-table-wrap .table{min-width:700px}}
+</style>
+<section class="card p-3 p-lg-4 mb-3 kd-subsection">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+        <div class="kd-subsection-heading"><h5 class="mb-1">Sub Kegiatan</h5><p class="text-secondary small mb-0">Opsional: tambahkan Sub Kegiatan untuk memisahkan penugasan dan pengelolaan. Jika tidak digunakan, kegiatan tetap dikelola langsung seperti biasa.</p></div>
+        <span class="badge text-bg-light kd-count-badge">{{ $kegiatan->subKegiatan->count() }} sub kegiatan</span>
+    </div>
+    <form method="POST" action="{{ route('admin.kegiatan.sub-kegiatan.store', $kegiatan) }}" class="row g-3 align-items-end mb-4 kd-sub-form">
+        @csrf
+        <div class="col-12 col-lg-5"><label class="form-label" for="nama_sub_kegiatan">Nama Sub Kegiatan</label><input id="nama_sub_kegiatan" class="form-control" name="nama_sub_kegiatan" required maxlength="150" placeholder="Masukkan nama Sub Kegiatan"></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="tanggal_mulai_sub">Mulai</label><input id="tanggal_mulai_sub" type="date" class="form-control" name="tanggal_mulai"></div>
+        <div class="col-6 col-lg-2"><label class="form-label" for="tanggal_selesai_sub">Selesai</label><input id="tanggal_selesai_sub" type="date" class="form-control" name="tanggal_selesai"></div>
+        <div class="col-12 col-lg-3"><label class="form-label" for="status_sub">Status</label><select id="status_sub" class="form-select" name="status"><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div>
+        <div class="col-12"><button class="btn btn-success kd-add-sub-btn" type="submit"><i class="bi bi-plus-lg me-1"></i>Tambah Sub Kegiatan</button></div>
+    </form>
+    <div class="table-responsive kd-sub-table-wrap"><table class="table align-middle mb-0"><thead><tr><th>Nama Sub Kegiatan</th><th>Periode</th><th>Status</th><th class="text-end">Aksi</th></tr></thead><tbody>
+    @forelse($kegiatan->subKegiatan as $sub)
+        <tr>
+            <td class="fw-semibold"><a href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $sub]) }}" class="text-decoration-none">{{ $sub->nama_sub_kegiatan }}</a></td>
+            <td>{{ $sub->tanggal_mulai?->format('d/m/Y') ?: $kegiatan->tanggal_mulai->format('d/m/Y') }} – {{ $sub->tanggal_selesai?->format('d/m/Y') ?: $kegiatan->tanggal_selesai->format('d/m/Y') }}</td>
+            <td><span class="badge {{ $sub->status === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($sub->status) }}</span></td>
+            <td class="text-end">
+                <div class="kd-sub-row-actions">
+                    <a class="btn btn-sm btn-primary kd-manage-sub-btn" href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $sub]) }}"><i class="bi bi-grid me-1"></i>Kelola Sub Kegiatan</a>
+                    <form method="POST" action="{{ route('admin.kegiatan.sub-kegiatan.update', [$kegiatan, $sub]) }}" class="m-0">
+                        @csrf @method('PUT')
+                        <input type="hidden" name="nama_sub_kegiatan" value="{{ $sub->nama_sub_kegiatan }}">
+                        <input type="hidden" name="kode_sub_kegiatan" value="{{ $sub->kode_sub_kegiatan }}">
+                        <input type="hidden" name="status" value="{{ $sub->status === 'aktif' ? 'nonaktif' : 'aktif' }}">
+                        <input type="hidden" name="tanggal_mulai" value="{{ $sub->tanggal_mulai?->format('Y-m-d') }}">
+                        <input type="hidden" name="tanggal_selesai" value="{{ $sub->tanggal_selesai?->format('Y-m-d') }}">
+                        <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit"><i class="bi bi-power me-1"></i>{{ $sub->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.kegiatan.sub-kegiatan.destroy', [$kegiatan, $sub]) }}" class="m-0" onsubmit="return confirm('Hapus sub kegiatan ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" @disabled($sub->penugasan()->exists()) title="{{ $sub->penugasan()->exists() ? 'Hapus penugasan terlebih dahulu.' : 'Hapus sub kegiatan' }}"><i class="bi bi-trash3 me-1"></i>Hapus</button></form>
+                </div>
+            </td>
+        </tr>
+    @empty<tr><td colspan="4" class="text-center text-secondary py-3">Belum ada sub kegiatan.</td></tr>@endforelse
+    </tbody></table></div>
+</section>
 @endsection

@@ -57,6 +57,11 @@
 
     <div id="day-{{ $progress->id }}" class="collapse {{ $open ? 'show' : '' }}">
         <div class="mon-day-body">
+            <div class="d-flex justify-content-end mb-3">
+                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.progress.edit', [$penugasan, $progress]) }}">
+                    <i class="bi bi-pencil-square me-1"></i>Edit Seluruh Progress
+                </a>
+            </div>
             <div class="mon-section-label">Wilayah yang dikerjakan</div>
             <div class="mon-regions">
                 @foreach($progress->details as $d)

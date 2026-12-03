@@ -7,8 +7,8 @@
 @section('content')
 @php
     $rows = old('details', $details->isNotEmpty() ? $details->toArray() : [[]]);
-    $tglMulai = $penugasan->kegiatan->tanggal_mulai;
-    $tglSelesai = $penugasan->kegiatan->tanggal_selesai;
+    $tglMulai = $penugasan->subKegiatan?->tanggal_mulai ?: $penugasan->kegiatan->tanggal_mulai;
+    $tglSelesai = $penugasan->subKegiatan?->tanggal_selesai ?: $penugasan->kegiatan->tanggal_selesai;
     $hariIni = now()->toDateString();
     $tanggalDefault = $progress->exists
         ? $progress->tanggal->format('Y-m-d')
@@ -31,9 +31,9 @@
 
 <div class="pf">
     <nav class="pf-crumbs" aria-label="Breadcrumb">
-        <a href="{{ route('petugas.dashboard') }}" aria-label="Beranda"><i class="bi bi-house-door-fill"></i></a>
+        <a href="{{ route(request()->routeIs('admin.*') ? 'admin.dashboard' : 'petugas.dashboard') }}" aria-label="Beranda"><i class="bi bi-house-door-fill"></i></a>
         <span>/</span>
-        <a href="{{ route('petugas.progress.index', $penugasan) }}">Progress</a>
+        <a href="{{ route(request()->routeIs('admin.*') ? 'admin.monitoring.show' : 'petugas.progress.index', request()->routeIs('admin.*') ? [$penugasan->kegiatan_id, $penugasan] : $penugasan) }}">{{ $penugasan->subKegiatan?->nama_sub_kegiatan ?? 'Progress' }}</a>
         <span>/</span>
         <span aria-current="page">{{ $progress->exists ? 'Edit Progress' : 'Input Progress' }}</span>
     </nav>
@@ -42,12 +42,12 @@
         <span class="pf-hero-icon"><i class="bi bi-bar-chart-fill"></i></span>
         <div>
             <h1>{{ $progress->exists ? 'Edit Progress Laporan Lapangan' : 'Input Progress Laporan Lapangan' }}</h1>
-            <p>Lengkapi form berikut sesuai kegiatan di lapangan</p>
+            <p>{{ $penugasan->kegiatan->nama_kegiatan }}@if($penugasan->subKegiatan) · {{ $penugasan->subKegiatan->nama_sub_kegiatan }}@endif — lengkapi form berikut sesuai kegiatan di lapangan</p>
         </div>
     </header>
 
     <form id="progress-form" method="POST" enctype="multipart/form-data" novalidate
-          action="{{ $progress->exists ? route('petugas.progress.update', [$penugasan, $progress]) : route('petugas.progress.store', $penugasan) }}">
+          action="{{ $progress->exists ? route(request()->routeIs('admin.*') ? 'admin.progress.update' : 'petugas.progress.update', [$penugasan, $progress]) : route('petugas.progress.store', $penugasan) }}">
         @csrf
         @if($progress->exists) @method('PUT') @endif
 
@@ -133,7 +133,7 @@
                                 @if($modeValue === 'sls')
                                 <div class="pf-field" data-sub-field>
                                     <label>Sub-SLS</label>
-                                    <select class="form-select" data-f="sub-select" required><option value="">Pilih Sub-SLS</option></select>
+                                    <select class="form-select" data-f="sub-select"><option value="">Tidak ada Sub-SLS</option></select>
                                 </div>
                                 @endif
                             </div>
@@ -244,7 +244,7 @@
                         <div class="documentation-list">
                             @foreach($existingPhotos as $photo)
                                 <div class="documentation-row documentation-existing" data-existing>
-                                    <div class="documentation-preview"><img src="{{ route('petugas.progress.documentation', [$penugasan, $photo->id]) }}" alt="Dokumentasi tersimpan"></div>
+                                    <div class="documentation-preview"><img src="{{ route(request()->routeIs('admin.*') ? 'admin.monitoring.preview' : 'petugas.progress.documentation', request()->routeIs('admin.*') ? [$penugasan->kegiatan_id, $photo->id] : [$penugasan, $photo->id]) }}" alt="Dokumentasi tersimpan"></div>
                                     <div class="documentation-file-area">
                                         <span class="documentation-file-name">{{ $photo->nama_file }}</span>
                                         @if($photo->latitude !== null && $photo->longitude !== null)
@@ -345,8 +345,8 @@
     const MAX_PHOTOS = 10;
     const REGION_MODE = @json($penugasan->kegiatan->jenis_data_wilayah ?? 'sls');
     const MAX_BYTES = 250 * 1024;
-    const villageUrl = @json(route('petugas.progress.wilayah.desa', $penugasan));
-    const blockUrl = @json(route('petugas.progress.wilayah.blok-sensus', $penugasan));
+    const villageUrl = @json(route(request()->routeIs('admin.*') ? 'admin.progress.wilayah.desa' : 'petugas.progress.wilayah.desa', $penugasan));
+    const blockUrl = @json(route(request()->routeIs('admin.*') ? 'admin.progress.wilayah.blok-sensus' : 'petugas.progress.wilayah.blok-sensus', $penugasan));
     const slsUrlBase = @json(url('/petugas/penugasan/' . $penugasan->id . '/wilayah/desa'));
     const slsCache = new Map();
     let villagesPromise = null;
@@ -471,9 +471,13 @@
                     const selectedSub = initial.keep && String(id) === String(initial.sls) ? initial.sub : '';
                     const subs = subRows;
                     subSelect.innerHTML = '';
-                    subSelect.appendChild(option('', 'Pilih Sub-SLS', false));
-                    subs.filter(item => String(item.sls_id) === String(id)).forEach(item => subSelect.appendChild(option(item.id, item.nmsubsls, String(item.id) === String(selectedSub))));
-                    hSub.value = selectedSub;
+                    const available = subs.filter(item => String(item.sls_id) === String(id));
+                    subSelect.required = available.length > 0;
+                    subSelect.appendChild(option('', available.length ? 'Pilih Sub-SLS' : 'Tidak ada Sub-SLS', false));
+                    available.forEach(item => subSelect.appendChild(option(item.id, item.nmsubsls, String(item.id) === String(selectedSub))));
+                    const validSelected = available.some(item => String(item.id) === String(selectedSub)) ? selectedSub : '';
+                    subSelect.value = validSelected;
+                    hSub.value = validSelected;
                 }
             }
             refreshTitle(row);
@@ -485,7 +489,7 @@
                 hVid.value = ''; hVname.value = '';
                 slsRows = [];
                 subRows = [];
-                if (subSelect) { subSelect.innerHTML = ''; subSelect.appendChild(option('', 'Pilih Sub-SLS', false)); }
+                if (subSelect) { subSelect.required = false; subSelect.innerHTML = ''; subSelect.appendChild(option('', 'Tidak ada Sub-SLS', false)); }
                 setAreaOptions(area, [], [], '');
                 clearHidden();
                 return;
@@ -1209,11 +1213,11 @@
         }
         for (const row of rowsOf()) {
             const mode = f(row, 'mode').value;
-            const missing = mode === 'blok_sensus' ? !f(row, 'blockval').value : (!f(row, 'slsid').value || !f(row, 'sub').value);
+            const missing = mode === 'blok_sensus' ? !f(row, 'blockval').value : (!f(row, 'slsid').value || (f(row, 'sub-select')?.required && !f(row, 'sub').value));
             if (missing) {
                 event.preventDefault();
                 setCollapsed(row, false);
-                regionError(row, 'Pilih Desa/Kelurahan dan wilayah kerja sesuai jenis data kegiatan. Untuk mode SLS, Sub-SLS juga wajib dipilih.');
+                regionError(row, 'Pilih Desa/Kelurahan dan wilayah kerja sesuai jenis data kegiatan. Sub-SLS wajib dipilih hanya jika tersedia.');
                 row.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }

@@ -2,7 +2,7 @@
 @section('title', 'Edit Penugasan')
 @section('page_title', 'Kegiatan')
 @section('content')
-<div class="mb-3"><a class="back-link" href="{{ route('admin.kegiatan.show', $kegiatan) }}"><i class="bi bi-arrow-left"></i> Detail Kegiatan</a></div>
+<div class="mb-3"><a class="back-link" href="{{ $penugasan->sub_kegiatan_id ? route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $penugasan->sub_kegiatan_id]) : route('admin.kegiatan.show', $kegiatan) }}"><i class="bi bi-arrow-left"></i> {{ $penugasan->sub_kegiatan_id ? 'Kelola Sub Kegiatan' : 'Detail Kegiatan' }}</a></div>
 <div class="page-heading">
     <div>
         <div class="page-eyebrow">Penugasan petugas</div>
@@ -58,7 +58,7 @@
         <hr>
         <div class="d-flex gap-2 flex-wrap">
             <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Simpan Perubahan</button>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.kegiatan.show', $kegiatan) }}">Batal</a>
+            <a class="btn btn-outline-secondary" href="{{ $penugasan->sub_kegiatan_id ? route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $penugasan->sub_kegiatan_id]) : route('admin.kegiatan.show', $kegiatan) }}">Batal</a>
         </div>
     </form>
 </div>

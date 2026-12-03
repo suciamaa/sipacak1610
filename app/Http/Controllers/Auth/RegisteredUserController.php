@@ -24,6 +24,7 @@ class RegisteredUserController extends Controller
             'username' => ['required','string','min:8','max:80','regex:/^(?=.*[0-9]).+$/', Rule::unique('users','username')],
             'email' => ['required','email:rfc','max:255','unique:users,email'],
             'nomor_whatsapp' => ['required','regex:/^(\\+62|62|0)8[0-9]{7,13}$/'],
+            'jenis_petugas' => ['required', Rule::in(['mitra', 'organik_bps'])],
             'password' => ['required','confirmed',Password::min(8)->numbers()],
         ], [
             'username.min' => 'Username minimal 8 karakter.',
@@ -41,6 +42,7 @@ class RegisteredUserController extends Controller
             Petugas::create([
                 'user_id' => $account->id, 'nama_lengkap' => $data['nama_lengkap'],
                 'nomor_whatsapp' => $data['nomor_whatsapp'],
+                'jenis_petugas' => $data['jenis_petugas'],
             ]);
             return $account;
         });

@@ -411,3 +411,22 @@ body.petugas-app{
   .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot{font-size:.60rem!important}
   .petugas-app .pt-hero .pt-stats.pt-stats-two .pt-stat-foot i{font-size:.84rem!important}
 }
+
+/* Samakan tinggi baris kegiatan reguler dan kelompok Sub Kegiatan. */
+@media (min-width: 768px) {
+    .pt-list .pt-item {
+        min-height: 156px;
+        align-items: center !important;
+    }
+    .pt-list .pt-item > div {
+        min-width: 0;
+    }
+    .pt-list .pt-item .pt-action {
+        align-self: center;
+    }
+}
+@media (max-width: 767.98px) {
+    .pt-list .pt-item {
+        min-height: 0;
+    }
+}

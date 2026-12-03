@@ -19,8 +19,9 @@ class KwitansiController extends Controller
     public function index(Kegiatan $kegiatan)
     {
         abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true), 404);
-        $admin = $kegiatan->administrasiKwitansi()->with('rows.penugasan.petugas')->first();
-        $rows = $kegiatan->penugasan()->with([
+        $subId=request('sub_kegiatan_id'); if($subId){$kegiatan->subKegiatan()->findOrFail($subId);}
+        $admin = $kegiatan->administrasiKwitansi()->when($subId,fn($q)=>$q->where('sub_kegiatan_id',$subId))->with('rows.penugasan.petugas')->first();
+        $rows = $kegiatan->penugasan()->when($subId,fn($q)=>$q->where('sub_kegiatan_id',$subId))->with([
             'petugas.user', 'kecamatan', 'progress.details.desaKelurahan', 'kwitansi',
         ])->get()->flatMap(fn ($assignment) => $assignment->progress
             ->filter(fn ($progress) => $progress->tanggal->betweenIncluded($kegiatan->tanggal_mulai, $kegiatan->tanggal_selesai))
@@ -52,6 +53,7 @@ class KwitansiController extends Controller
     public function import(Request $request, Kegiatan $kegiatan, DocumentService $documentService, KwitansiWilayahService $wilayahService)
     {
         abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true), 404);
+        $subId=$request->input('sub_kegiatan_id'); if($subId){$kegiatan->subKegiatan()->findOrFail($subId);}
 
         $validated = $request->validate([
             'nama_bendahara_pengeluaran' => 'required|string|max:150',
@@ -124,7 +126,7 @@ class KwitansiController extends Controller
                 continue;
             }
 
-            $assignments = $kegiatan->penugasan()
+            $assignments = $kegiatan->penugasan()->when($subId,fn($q)=>$q->where('sub_kegiatan_id',$subId))
                 ->whereHas('petugas', fn ($query) => $query->whereRaw('LOWER(TRIM(nama_lengkap)) = ?', [mb_strtolower($name)]))
                 ->with(['petugas', 'kecamatan', 'progress.details.desaKelurahan'])
                 ->get();
@@ -191,8 +193,8 @@ class KwitansiController extends Controller
         }
 
         $oldFile = null;
-        DB::transaction(function () use ($validated, $request, $kegiatan, $matched, &$oldFile) {
-            $admin = AdministrasiKwitansi::firstOrNew(['kegiatan_id' => $kegiatan->id]);
+        DB::transaction(function () use ($validated, $request, $kegiatan, $subId, $matched, &$oldFile) {
+            $admin = AdministrasiKwitansi::firstOrNew(['kegiatan_id' => $kegiatan->id, 'sub_kegiatan_id' => $subId]);
             $oldFile = $admin->file_excel_path;
             $admin->nama_bendahara_pengeluaran = $validated['nama_bendahara_pengeluaran'];
             $admin->nip_bendahara_pengeluaran = $validated['nip_bendahara_pengeluaran'];

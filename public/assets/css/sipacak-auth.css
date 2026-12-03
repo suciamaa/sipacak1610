@@ -114,6 +114,15 @@ body.auth-body .auth-layout>.app-footer{display:none}
 }
 .au-input:focus-within>i{color:var(--au-orange-deep);opacity:1}
 .au-input .form-select{padding-right:36px}
+/* Dropdown indicator for custom auth selects */
+.au-input.au-select-wrap::after{
+  content:"";position:absolute;right:17px;top:50%;width:8px;height:8px;
+  border-right:2px solid #8b8177;border-bottom:2px solid #8b8177;
+  transform:translateY(-70%) rotate(45deg);pointer-events:none;
+}
+.au-input.au-select-wrap:focus-within::after{border-color:var(--au-orange-deep)}
+.au-input.au-select-wrap select{padding-right:44px;cursor:pointer}
+
 .au-input .form-select:disabled{background-color:#f5efe8;color:var(--au-ink-3);cursor:not-allowed}
 .au-input .form-control.is-invalid,.au-input .form-select.is-invalid{border-color:var(--au-danger);background-image:none;padding-right:14px}
 .au-input .form-control.is-invalid:focus{box-shadow:0 0 0 4px rgba(192,57,43,.14)}

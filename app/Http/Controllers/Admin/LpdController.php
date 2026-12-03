@@ -9,8 +9,9 @@ use Illuminate\Http\Request;
 class LpdController extends Controller {
  public function index(Kegiatan $kegiatan, DocumentService $service){
   abort_unless(in_array($kegiatan->tujuan_akhir,['lpd','keduanya']),404);
+  $subId=request('sub_kegiatan_id'); if($subId){$kegiatan->subKegiatan()->findOrFail($subId);}
   $rows = collect();
-  $assignments = $kegiatan->penugasan()->with(['petugas.user','kecamatan','progress'=>fn($q)=>$q->with('details.dokumentasi')->orderByDesc('tanggal'),'lpd'])->get();
+  $assignments = $kegiatan->penugasan()->when($subId,fn($q)=>$q->where('sub_kegiatan_id',$subId))->with(['petugas.user','kecamatan','progress'=>fn($q)=>$q->with('details.dokumentasi')->orderByDesc('tanggal'),'lpd'])->get();
   foreach ($assignments as $assignment) {
    foreach ($assignment->progress as $progress) {
     $doc = $assignment->lpd->first(fn($item) => $item->tanggal->format('Y-m-d') === $progress->tanggal->toDateString());
@@ -36,7 +37,7 @@ class LpdController extends Controller {
  public function showProgress(Kegiatan $kegiatan, ProgressHarian $progress)
  {
   abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya']), 404);
-  $assignment = $kegiatan->penugasan()
+  $assignment = $kegiatan->penugasan()->when(request('sub_kegiatan_id'),fn($q)=>$q->where('sub_kegiatan_id',request('sub_kegiatan_id')))
    ->with(['petugas.user', 'kecamatan'])
    ->whereHas('progress', fn ($q) => $q->whereKey($progress->id))
    ->firstOrFail();
@@ -53,7 +54,7 @@ class LpdController extends Controller {
  public function progressPhoto(Kegiatan $kegiatan, ProgressHarian $progress, Dokumentasi $photo)
  {
   abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya']), 404);
-  $belongs = $kegiatan->penugasan()->whereHas('progress', fn ($q) => $q->whereKey($progress->id))
+  $belongs = $kegiatan->penugasan()->when(request('sub_kegiatan_id'),fn($q)=>$q->where('sub_kegiatan_id',request('sub_kegiatan_id')))->whereHas('progress', fn ($q) => $q->whereKey($progress->id))
    ->whereHas('progress.details.dokumentasi', fn ($q) => $q->whereKey($photo->id))->exists();
   abort_unless($belongs, 404);
   abort_unless($photo->file_path && Storage::disk('local')->exists($photo->file_path), 404);
@@ -69,7 +70,7 @@ class LpdController extends Controller {
  public function download(Kegiatan $kegiatan, Lpd $document, DocumentService $service)
  {
   abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya']), 404);
-  $assignment = $kegiatan->penugasan()
+  $assignment = $kegiatan->penugasan()->when(request('sub_kegiatan_id'),fn($q)=>$q->where('sub_kegiatan_id',request('sub_kegiatan_id')))
    ->with('petugas.user', 'kegiatan', 'kecamatan')
    ->whereKey($document->penugasan_id)
    ->firstOrFail();
@@ -89,6 +90,6 @@ class LpdController extends Controller {
 
   return Storage::disk('local')->download($document->file_pdf, DocumentFilename::make('lpd', $kegiatan->nama_kegiatan, $assignment->petugas->nama_lengkap, $document->tanggal));
  }
- public function generate(Kegiatan $kegiatan,$progress,DocumentService $service){abort_unless(in_array($kegiatan->tujuan_akhir,['lpd','keduanya']),404);$p=$kegiatan->penugasan()->with('progress.details.dokumentasi')->findOrFail(request('penugasan_id'));$day=$p->progress->firstWhere('id',(int)$progress);abort_unless($day,404);$doc=$service->lpd($p,$day);$p->loadMissing('petugas', 'kegiatan');
+ public function generate(Kegiatan $kegiatan,$progress,DocumentService $service){abort_unless(in_array($kegiatan->tujuan_akhir,['lpd','keduanya']),404);$p=$kegiatan->penugasan()->when(request('sub_kegiatan_id'),fn($q)=>$q->where('sub_kegiatan_id',request('sub_kegiatan_id')))->with('progress.details.dokumentasi')->findOrFail(request('penugasan_id'));$day=$p->progress->firstWhere('id',(int)$progress);abort_unless($day,404);$doc=$service->lpd($p,$day);$p->loadMissing('petugas', 'kegiatan');
   return response()->download(storage_path('app/private/'.$doc->file_pdf), DocumentFilename::make('lpd', $kegiatan->nama_kegiatan, $p->petugas->nama_lengkap, $doc->tanggal));}
 }

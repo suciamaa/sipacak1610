@@ -2,12 +2,12 @@
 @section('title', 'Assign Petugas')
 @section('page_title', 'Kegiatan')
 @section('content')
-<div class="mb-3"><a class="back-link" href="{{ route('admin.kegiatan.show', $kegiatan) }}"><i class="bi bi-arrow-left"></i> Detail Kegiatan</a></div>
+<div class="mb-3"><a class="back-link" href="{{ isset($subKegiatan) ? route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subKegiatan]) : route('admin.kegiatan.show', $kegiatan) }}"><i class="bi bi-arrow-left"></i> Kembali</a></div>
 <div class="page-heading">
     <div>
         <div class="page-eyebrow">Pengaturan wilayah dan personel</div>
         <h2>Assign Petugas</h2>
-        <p>{{ $kegiatan->nama_kegiatan }} · {{ $petugas->count() }} petugas tersedia</p>
+        <p>{{ $kegiatan->nama_kegiatan }}@if(isset($subKegiatan)) · {{ $subKegiatan->nama_sub_kegiatan }}@endif · {{ $petugas->count() }} petugas tersedia</p>
     </div>
 </div>
 
@@ -27,6 +27,7 @@
 
     <form method="POST" action="{{ route('admin.penugasan.store', $kegiatan) }}" id="assignment-form">
         @csrf
+        @if(request('sub_kegiatan_id'))<input type="hidden" name="sub_kegiatan_id" value="{{ request('sub_kegiatan_id') }}">@endif
         <div id="assignment-groups" class="d-grid gap-3">
             <section class="assignment-group border rounded-4 p-3 p-lg-4" data-index="0">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-3">

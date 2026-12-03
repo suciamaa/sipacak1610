@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Penugasan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use stdClass;
 
 class DashboardController extends Controller
 {
@@ -13,51 +15,52 @@ class DashboardController extends Controller
     {
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
 
-        // Semua penugasan milik akun petugas, tanpa menyaring status_penugasan.
-        $allAssignments = Penugasan::with(['kegiatan', 'kecamatan'])
+        $allAssignments = Penugasan::with(['kegiatan.subKegiatan', 'subKegiatan', 'kecamatan'])
             ->whereHas('petugas', fn ($query) => $query->where('user_id', auth()->id()))
             ->get()
-            ->filter(fn ($assignment) => $assignment->kegiatan && $assignment->kegiatan->tanggal_mulai && $assignment->kegiatan->tanggal_selesai)
+            ->filter(fn ($assignment) => $assignment->kegiatan
+                && (!$assignment->kegiatan->subKegiatan->isNotEmpty() || $assignment->subKegiatan)
+                && $this->period($assignment, 'start') && $this->period($assignment, 'end'))
             ->values();
 
         $allAssignments->each(function ($assignment) use ($today) {
-            $start = Carbon::parse($assignment->kegiatan->tanggal_mulai->format('Y-m-d'), 'Asia/Jakarta')->startOfDay();
-            $end = Carbon::parse($assignment->kegiatan->tanggal_selesai->format('Y-m-d'), 'Asia/Jakarta')->startOfDay();
-            $assignment->setAttribute('periode_aktif', (!$today->lt($start) && !$today->gt($end)));
+            $start = $this->period($assignment, 'start')->copy()->startOfDay();
+            $end = $this->period($assignment, 'end')->copy()->startOfDay();
+            $assignment->setAttribute('effective_start', $start);
+            $assignment->setAttribute('effective_end', $end);
+            $assignment->setAttribute('periode_aktif', !$today->lt($start) && !$today->gt($end));
         });
 
-        $years = $allAssignments->pluck('kegiatan.tanggal_mulai')
-            ->filter()->map(fn ($date) => $date->format('Y'))->unique()->sortDesc()->values();
-
+        $years = $allAssignments->map(fn ($a) => $a->effective_start->format('Y'))->unique()->sortDesc()->values();
         $assignments = $allAssignments;
+
         if ($request->filled('year')) {
-            $assignments = $assignments->filter(
-                fn ($assignment) => $assignment->kegiatan->tanggal_mulai->format('Y') === (string) $request->input('year')
-            );
+            $assignments = $assignments->filter(fn ($a) => $a->effective_start->format('Y') === (string) $request->input('year'));
         }
         if ($request->filled('search')) {
             $keyword = mb_strtolower(trim($request->input('search')));
-            $assignments = $assignments->filter(function ($assignment) use ($keyword) {
+            $assignments = $assignments->filter(function ($a) use ($keyword) {
                 $haystack = mb_strtolower(implode(' ', [
-                    $assignment->kegiatan->nama_kegiatan ?? '',
-                    $assignment->kecamatan->nama_kecamatan ?? '',
-                    $assignment->role ?? '',
-                    $assignment->kegiatan->status ?? '',
+                    $a->kegiatan->nama_kegiatan ?? '', $a->subKegiatan->nama_sub_kegiatan ?? '',
+                    $a->kecamatan->nama_kecamatan ?? '', $a->role ?? '', $a->kegiatan->status ?? '',
                 ]));
                 return str_contains($haystack, $keyword);
             });
         }
 
         $sort = $request->input('sort', 'terbaru');
-        $sorter = fn ($assignment) => $assignment->kegiatan->tanggal_mulai;
         $assignments = ($sort === 'terlama'
-            ? $assignments->sortBy($sorter)
-            : $assignments->sortByDesc($sorter))->values();
+            ? $assignments->sortBy('effective_start')
+            : $assignments->sortByDesc('effective_start'))->values();
 
         $activeAssignments = $allAssignments->where('periode_aktif', true)->values();
         $inactiveAssignments = $allAssignments->where('periode_aktif', false)->values();
         $filteredActive = $assignments->where('periode_aktif', true)->values();
         $filteredInactive = $assignments->where('periode_aktif', false)->values();
+
+        $displayAssignments = $this->displayItems($assignments);
+        $displayActive = $this->displayItems($filteredActive);
+        $displayInactive = $this->displayItems($filteredInactive);
 
         $categoryCounts = [
             'survey' => $allAssignments->filter(fn ($a) => preg_match('/surv(e|a)i/i', $a->kegiatan->nama_kegiatan))->count(),
@@ -66,7 +69,49 @@ class DashboardController extends Controller
 
         return view('petugas.dashboard', compact(
             'assignments', 'allAssignments', 'activeAssignments', 'inactiveAssignments',
-            'filteredActive', 'filteredInactive', 'years', 'sort', 'categoryCounts'
+            'filteredActive', 'filteredInactive', 'displayAssignments', 'displayActive', 'displayInactive',
+            'years', 'sort', 'categoryCounts'
         ));
+    }
+
+    private function period(Penugasan $assignment, string $edge): ?Carbon
+    {
+        $subDate = $assignment->subKegiatan?->{'tanggal_' . ($edge === 'start' ? 'mulai' : 'selesai')};
+        $date = $subDate ?: $assignment->kegiatan?->{'tanggal_' . ($edge === 'start' ? 'mulai' : 'selesai')};
+        return $date ? Carbon::parse($date, 'Asia/Jakarta') : null;
+    }
+
+    private function displayItems(Collection $assignments): Collection
+    {
+        $items = collect();
+        $subGroups = $assignments->filter(fn ($a) => $a->subKegiatan)->groupBy(fn ($a) => $a->kegiatan_id . '|' . $a->role);
+        $direct = $assignments->filter(fn ($a) => !$a->subKegiatan);
+
+        foreach ($direct as $assignment) {
+            $item = new stdClass();
+            $item->type = 'direct';
+            $item->assignment = $assignment;
+            $item->kegiatan = $assignment->kegiatan;
+            $item->role = $assignment->role;
+            $item->periode_aktif = $assignment->periode_aktif;
+            $item->tanggal_mulai = $assignment->effective_start;
+            $item->tanggal_selesai = $assignment->effective_end;
+            $items->push($item);
+        }
+
+        foreach ($subGroups as $group) {
+            $first = $group->first();
+            $item = new stdClass();
+            $item->type = 'sub_group';
+            $item->kegiatan = $first->kegiatan;
+            $item->role = $first->role;
+            $item->assignments = $group->values();
+            $item->periode_aktif = $group->contains(fn ($a) => $a->periode_aktif);
+            $item->tanggal_mulai = $group->min('effective_start');
+            $item->tanggal_selesai = $group->max('effective_end');
+            $items->push($item);
+        }
+
+        return $items->sortBy(fn ($item) => $item->tanggal_mulai?->timestamp ?? 0)->values();
     }
 }

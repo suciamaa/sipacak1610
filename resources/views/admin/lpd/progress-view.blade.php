@@ -13,7 +13,7 @@
             <h2>Detail Input Progress Petugas</h2>
             <p class="view-sub">{{ $kegiatan->nama_kegiatan }} · {{ $assignment->petugas->nama_lengkap }} · {{ $progress->tanggal->format('d/m/Y') }}</p>
         </div>
-        <span class="read-only-note"><i class="bi bi-eye"></i> Mode lihat saja (Admin)</span>
+        <a class="btn btn-primary" href="{{ route('admin.progress.edit', [$assignment, $progress]) }}"><i class="bi bi-pencil-square me-1"></i>Edit Progress</a>
     </div>
 
     <section class="view-card">

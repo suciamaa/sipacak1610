@@ -29,7 +29,13 @@ class ProgressController extends Controller
 
     private function owned(Penugasan $penugasan): void
     {
-        abort_unless($penugasan->petugas()->where('user_id', auth()->id())->exists(), 404);
+        if (!request()->routeIs('admin.*')) {
+            abort_unless($penugasan->petugas()->where('user_id', auth()->id())->exists(), 404);
+        }
+        $penugasan->loadMissing(['kegiatan.subKegiatan', 'subKegiatan']);
+        // Jika kegiatan sudah memakai Sub Kegiatan, penugasan tanpa relasi Sub Kegiatan tidak boleh membuka progress langsung.
+        abort_if($penugasan->kegiatan?->subKegiatan?->isNotEmpty() && !$penugasan->subKegiatan, 404);
+        abort_if($penugasan->subKegiatan && (int) $penugasan->subKegiatan->kegiatan_id !== (int) $penugasan->kegiatan_id, 404);
     }
 
     private function choices(Penugasan $penugasan): array
@@ -102,23 +108,28 @@ class ProgressController extends Controller
 
     private function ensureOpen(Penugasan $penugasan): void
     {
-        abort_unless($penugasan->kegiatan->status === 'aktif', 403, 'Kegiatan nonaktif.');
+        $penugasan->loadMissing(['kegiatan', 'subKegiatan']);
+        abort_unless($penugasan->kegiatan && $penugasan->kegiatan->status === 'aktif', 403, 'Kegiatan sedang nonaktif. Data hanya dapat dilihat.');
+        if ($penugasan->subKegiatan) {
+            abort_unless($penugasan->subKegiatan->status === 'aktif', 403, 'Sub Kegiatan sedang nonaktif. Data hanya dapat dilihat.');
+        }
     }
 
     public function index(Penugasan $penugasan)
     {
         $this->owned($penugasan);
-        $penugasan->load('kegiatan', 'kecamatan');
+        $penugasan->load('kegiatan', 'subKegiatan', 'kecamatan');
+        $canWrite = $penugasan->kegiatan?->status === 'aktif' && (!$penugasan->subKegiatan || $penugasan->subKegiatan->status === 'aktif');
         $progress = $penugasan->progress()->with('details.dokumentasi')->orderByDesc('tanggal')->paginate(15);
 
-        return view('petugas.progress.index', compact('penugasan', 'progress'));
+        return view('petugas.progress.index', compact('penugasan', 'progress', 'canWrite'));
     }
 
     public function create(Penugasan $penugasan)
     {
         $this->owned($penugasan);
         $penugasan->load('kegiatan', 'kecamatan');
-        abort_unless($penugasan->kegiatan->status === 'aktif', 403, 'Kegiatan nonaktif.');
+        $this->ensureOpen($penugasan);
 
         return view('petugas.progress.form', [
             'penugasan' => $penugasan,
@@ -134,7 +145,9 @@ class ProgressController extends Controller
     public function store(Request $request, Penugasan $penugasan)
     {
         $this->owned($penugasan);
-        $this->ensureOpen($penugasan);
+        if (!request()->routeIs('admin.*')) {
+            $this->ensureOpen($penugasan);
+        }
         $data = $this->validatePayload($request, $penugasan);
 
         // Satu penugasan hanya memiliki satu induk progress per tanggal.
@@ -177,6 +190,7 @@ class ProgressController extends Controller
     public function edit(Penugasan $penugasan, ProgressHarian $progress)
     {
         $this->owned($penugasan);
+        $this->ensureOpen($penugasan);
         abort_unless($progress->penugasan_id === $penugasan->id, 404);
         $penugasan->load('kegiatan', 'kecamatan');
         $progress->load('details.dokumentasi', 'details.uraian', 'details.permasalahan', 'uraian', 'permasalahan');
@@ -226,7 +240,9 @@ class ProgressController extends Controller
     {
         $this->owned($penugasan);
         abort_unless($progress->penugasan_id === $penugasan->id, 404);
-        $this->ensureOpen($penugasan);
+        if (!request()->routeIs('admin.*')) {
+            $this->ensureOpen($penugasan);
+        }
         $data = $this->validatePayload($request, $penugasan, true, $progress);
         $before = $progress->load('details')->toArray();
 
@@ -254,12 +270,17 @@ class ProgressController extends Controller
         }
 
         $this->refreshAutomaticLpd($penugasan, $progress->fresh());
+        if (request()->routeIs('admin.*')) {
+            return redirect()->route('admin.monitoring.show', [$penugasan->kegiatan_id, $penugasan])->with('status', 'Progress petugas berhasil diperbarui oleh admin.');
+        }
         return redirect()->route('petugas.progress.index', $penugasan)->with('status', 'Progress berhasil diperbarui. Dokumen LPD diproses otomatis.');
     }
 
     private function validatePayload(Request $request, Penugasan $penugasan, bool $editing = false, ?ProgressHarian $currentProgress = null): array
     {
         $kegiatan = $penugasan->kegiatan;
+        $tanggalMulai = $penugasan->subKegiatan?->tanggal_mulai ?: $kegiatan->tanggal_mulai;
+        $tanggalSelesai = $penugasan->subKegiatan?->tanggal_selesai ?: $kegiatan->tanggal_selesai;
 
         // Foto dan metadata dokumentasi menggunakan indeks yang sama.
         $documentationMetadata = $request->input('dokumentasi_metadata', []);
@@ -267,14 +288,14 @@ class ProgressController extends Controller
         $outputRules = [];
 
         $rules = [
-            'tanggal' => ['required', 'date', 'after_or_equal:' . $kegiatan->tanggal_mulai->format('Y-m-d'), 'before_or_equal:' . $kegiatan->tanggal_selesai->format('Y-m-d')],
+            'tanggal' => ['required', 'date', 'after_or_equal:' . $tanggalMulai->format('Y-m-d'), 'before_or_equal:' . $tanggalSelesai->format('Y-m-d')],
             'details' => ['required', 'array', 'min:1'],
             'details.*.id' => ['nullable', 'integer'],
             'details.*.jenis_data_wilayah' => ['required', Rule::in([$kegiatan->jenis_data_wilayah ?? 'sls'])],
             'details.*.jenis_wilayah' => ['required', 'in:desa,kelurahan'],
             'details.*.desa_kelurahan_id' => ['nullable', 'integer', 'exists:master_desa_kelurahan,id'],
             'details.*.sls_id' => ['nullable', 'integer', 'exists:master_sls,id'],
-            'details.*.sub_sls_id' => [$kegiatan->jenis_data_wilayah === 'sls' ? 'required' : 'nullable', 'integer', 'exists:master_sub_sls,id'],
+            'details.*.sub_sls_id' => ['nullable', 'integer', 'exists:master_sub_sls,id'],
             'details.*.blok_sensus' => ['nullable', 'string', 'max:20'],
             'details.*.desa' => ['required', 'string', 'max:150'],
             'details.*.sls' => ['nullable', 'string', 'max:150'],
@@ -313,14 +334,14 @@ class ProgressController extends Controller
         $data = $request->validate(array_merge($rules, $outputRules), [
             'tanggal.required' => 'Tanggal progress wajib diisi.',
             'tanggal.date' => 'Format tanggal progress tidak valid.',
-            'tanggal.after_or_equal' => 'Tanggal progress tidak boleh sebelum tanggal mulai kegiatan (' . $kegiatan->tanggal_mulai->format('d-m-Y') . ').',
-            'tanggal.before_or_equal' => 'Tanggal progress tidak boleh melebihi tanggal selesai kegiatan (' . $kegiatan->tanggal_selesai->format('d-m-Y') . ').',
+            'tanggal.after_or_equal' => 'Tanggal progress tidak boleh sebelum tanggal mulai periode penugasan (' . $tanggalMulai->format('d-m-Y') . ').',
+            'tanggal.before_or_equal' => 'Tanggal progress tidak boleh melebihi tanggal selesai periode penugasan (' . $tanggalSelesai->format('d-m-Y') . ').',
             'details.required' => 'Minimal harus ada satu detail lokasi/SLS.',
             'details.min' => 'Minimal harus ada satu detail lokasi/SLS.',
             'details.*.jenis_data_wilayah.required' => 'Pilih jenis data wilayah SLS atau Blok Sensus.',
             'details.*.jenis_wilayah.required' => 'Pilih jenis wilayah Desa atau Kelurahan.',
             'details.*.desa.required' => 'Pilih Desa/Kelurahan untuk setiap detail lokasi.',
-            'details.*.sub_sls_id.required' => 'Sub-SLS wajib dipilih untuk kegiatan dengan jenis data SLS.',
+            'details.*.sub_sls_id.required' => 'Sub-SLS wajib dipilih jika tersedia pada SLS tersebut.',
             'details.*.perjalanan_jam_mulai.required' => 'Jam mulai Perjalanan wajib diisi.',
             'details.*.perjalanan_jam_selesai.required' => 'Jam selesai Perjalanan wajib diisi.',
             'details.*.perjalanan_uraian.required' => 'Uraian Perjalanan wajib diisi.',
@@ -458,8 +479,8 @@ class ProgressController extends Controller
             $existingDetails[$index] = $detail;
 
             if (($detailData['jenis_data_wilayah'] ?? 'sls') === 'sls') {
-                if (empty($detailData['desa_kelurahan_id']) || empty($detailData['sls_id']) || empty($detailData['sub_sls_id'])) {
-                    $this->validationError("details.$index.sub_sls_id", 'Pilih Desa/Kelurahan, SLS, dan Sub-SLS terlebih dahulu.');
+                if (empty($detailData['desa_kelurahan_id']) || empty($detailData['sls_id'])) {
+                    $this->validationError("details.$index.sls_id", 'Pilih Desa/Kelurahan dan SLS terlebih dahulu.');
                 }
 
                 $village = MasterDesaKelurahan::where('id', $detailData['desa_kelurahan_id'])
@@ -476,8 +497,14 @@ class ProgressController extends Controller
                     $this->validationError("details.$index.sls_id", 'SLS tidak sesuai dengan Desa/Kelurahan yang dipilih.');
                 }
 
-                $sub = MasterSubSls::where('id', $detailData['sub_sls_id'])->where('sls_id', $sls->id)->first();
-                if (!$sub) {
+                $availableSubs = MasterSubSls::where('sls_id', $sls->id)->get();
+                $sub = !empty($detailData['sub_sls_id'])
+                    ? $availableSubs->firstWhere('id', (int) $detailData['sub_sls_id'])
+                    : null;
+                if ($availableSubs->isNotEmpty() && !$sub) {
+                    $this->validationError("details.$index.sub_sls_id", 'Pilih Sub-SLS karena tersedia untuk SLS ini.');
+                }
+                if (!empty($detailData['sub_sls_id']) && !$sub) {
                     $this->validationError("details.$index.sub_sls_id", 'Sub-SLS tidak sesuai dengan SLS yang dipilih.');
                 }
 
@@ -485,7 +512,7 @@ class ProgressController extends Controller
                 $data['details'][$index]['sls_id'] = $sls->id;
                 $data['details'][$index]['sub_sls_id'] = $sub?->id;
                 $data['details'][$index]['desa'] = $village->nama_wilayah;
-                $data['details'][$index]['sls'] = $sls->nmsls . ' / ' . $sub->nmsubsls;
+                $data['details'][$index]['sls'] = $sls->nmsls . ($sub ? ' / ' . $sub->nmsubsls : '');
                 $data['details'][$index]['jenis_wilayah'] = $village->jenis_wilayah;
                 $data['details'][$index]['blok_sensus'] = null;
             } else {
@@ -752,6 +779,7 @@ class ProgressController extends Controller
     public function destroy(Request $request, Penugasan $penugasan, ProgressHarian $progress)
     {
         $this->owned($penugasan);
+        $this->ensureOpen($penugasan);
         abort_unless($progress->penugasan_id === $penugasan->id, 404);
         $before = $progress->load('details')->toArray();
         $date = $progress->tanggal->toDateString();

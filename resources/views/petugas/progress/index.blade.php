@@ -2,28 +2,35 @@
 @section('title','Progress Harian')
 @section('content')
 @php
-    $tanggalMulaiUnduh = $penugasan->kegiatan->tanggal_mulai->format('Y-m-d');
-    $tanggalSelesaiUnduh = $penugasan->kegiatan->tanggal_selesai->format('Y-m-d');
+    $tanggalMulaiUnduh = ($penugasan->subKegiatan?->tanggal_mulai ?: $penugasan->kegiatan->tanggal_mulai)->format('Y-m-d');
+    $tanggalSelesaiUnduh = ($penugasan->subKegiatan?->tanggal_selesai ?: $penugasan->kegiatan->tanggal_selesai)->format('Y-m-d');
     $tanggalDefaultUnduh = now()->toDateString();
     if ($tanggalDefaultUnduh < $tanggalMulaiUnduh) $tanggalDefaultUnduh = $tanggalMulaiUnduh;
     if ($tanggalDefaultUnduh > $tanggalSelesaiUnduh) $tanggalDefaultUnduh = $tanggalSelesaiUnduh;
 @endphp
 <div class="progress-overview-heading d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
     <div class="progress-overview-copy">
-        <a class="btn btn-sm btn-outline-primary progress-back-button mb-3" href="{{ route('petugas.dashboard') }}">
-            <i class="bi bi-arrow-left me-1"></i>Kembali
+        <a class="btn btn-sm btn-outline-primary progress-back-button mb-3" href="{{ $penugasan->subKegiatan ? route('petugas.sub-kegiatan.index', ['kegiatan' => $penugasan->kegiatan_id, 'role' => $penugasan->role]) : route('petugas.dashboard') }}">
+            <i class="bi bi-arrow-left me-1"></i>{{ $penugasan->subKegiatan ? 'Kembali ke Sub Kegiatan' : 'Kembali ke Kegiatan' }}
         </a>
         <span class="page-eyebrow d-block">RINGKASAN PENUGASAN</span>
         <h2 class="mb-1">{{ $penugasan->kegiatan->nama_kegiatan }}</h2>
+        @if($penugasan->subKegiatan)
+            <div class="fw-semibold text-primary mb-2"><i class="bi bi-diagram-3 me-1"></i>{{ $penugasan->subKegiatan->nama_sub_kegiatan }}</div>
+        @endif
         <div class="progress-assignment-meta">
             <span><i class="bi bi-geo-alt"></i>{{ $penugasan->kecamatan->nama_kecamatan }}</span>
             <span class="progress-meta-divider"></span>
             <span><i class="bi bi-person-badge"></i>{{ $penugasan->role }}</span>
         </div>
     </div>
-    <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create',$penugasan) }}">
-        <i class="bi bi-plus-lg me-1"></i>Input Progress Harian
-    </a>
+    @if($canWrite)
+        <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create',$penugasan) }}">
+            <i class="bi bi-plus-lg me-1"></i>Input Progress Harian
+        </a>
+    @else
+        <span class="badge text-bg-secondary p-2"><i class="bi bi-eye me-1"></i>Mode lihat saja — kegiatan nonaktif</span>
+    @endif
 </div>
 
 <div class="card progress-history-card mb-4">
@@ -64,14 +71,14 @@
                         <td class="col-sls">{{ $d->sls }}</td>
                         @if($detailIndex === 0)
                             <td class="text-center col-aksi" rowspan="{{ $rowCount }}">
-                                <div class="progress-row-actions">
+                                @if($canWrite)<div class="progress-row-actions">
                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]) }}"><i class="bi bi-pencil-square me-1"></i>Edit</a>
                                     <form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3 me-1"></i>Hapus</button>
                                     </form>
-                                </div>
+                                </div>@else<span class="text-secondary small">Lihat saja</span>@endif
                             </td>
                         @endif
                     </tr>
@@ -80,10 +87,16 @@
                         <td>{{ $p->tanggal->locale('id')->translatedFormat('l') }}</td>
                         <td><span class="progress-date-value">{{ $p->tanggal->format('d/m/Y') }}</span></td>
                         <td colspan="4" class="text-secondary">Belum ada detail lokasi.</td>
-                        <td class="text-center col-aksi"><div class="progress-row-actions">
-                            <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]) }}">Edit</a>
-                            <form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button></form>
-                        </div></td>
+                        <td class="text-center col-aksi">
+                            @if($canWrite)
+                                <div class="progress-row-actions">
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]) }}">Edit</a>
+                                    <form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button></form>
+                                </div>
+                            @else
+                                <span class="text-secondary small">Lihat saja</span>
+                            @endif
+                        </td>
                     </tr>
                 @endforelse
             @empty
@@ -124,7 +137,7 @@
                     @empty
                         <div class="progress-day-detail is-empty">Belum ada detail lokasi.</div>
                     @endforelse
-                    <div class="progress-day-dropdown-actions">
+                    @if($canWrite)<div class="progress-day-dropdown-actions">
                         <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]) }}">
                             <i class="bi bi-pencil-square me-1"></i>Edit
                         </a>
@@ -133,7 +146,7 @@
                             @method('DELETE')
                             <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3 me-1"></i>Hapus</button>
                         </form>
-                    </div>
+                    </div>@else<div class="small text-secondary mt-2">Mode lihat saja</div>@endif
                 </div>
             </details>
         @empty

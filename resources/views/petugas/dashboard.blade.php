@@ -6,9 +6,9 @@
     $namaLengkap = trim((string) (auth()->user()->name ?? 'Petugas'));
     $namaDepan = explode(' ', $namaLengkap)[0] ?: 'Petugas';
     $activityTabs = [
-        'semua' => ['title' => 'Semua Kegiatan', 'items' => $assignments, 'empty' => 'Belum ada penugasan untuk ditampilkan.'],
-        'aktif' => ['title' => 'Kegiatan Aktif', 'items' => $filteredActive, 'empty' => 'Tidak ada kegiatan yang sedang aktif pada periode ini.'],
-        'nonaktif' => ['title' => 'Kegiatan Nonaktif', 'items' => $filteredInactive, 'empty' => 'Tidak ada kegiatan nonaktif pada periode ini.'],
+        'semua' => ['title' => 'Semua Kegiatan', 'items' => $displayAssignments, 'empty' => 'Belum ada penugasan untuk ditampilkan.'],
+        'aktif' => ['title' => 'Kegiatan Aktif', 'items' => $displayActive, 'empty' => 'Tidak ada kegiatan yang sedang aktif pada periode ini.'],
+        'nonaktif' => ['title' => 'Kegiatan Nonaktif', 'items' => $displayInactive, 'empty' => 'Tidak ada kegiatan nonaktif pada periode ini.'],
     ];
 @endphp
 
@@ -98,10 +98,10 @@
             @foreach($activityTabs as $key => $tab)
                 <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}" id="tab-kegiatan-{{ $key }}" role="tabpanel" aria-labelledby="tab-btn-{{ $key }}" tabindex="0">
                     <ul class="pt-list">
-                        @forelse($tab['items'] as $a)
+                        @forelse($tab['items'] as $item)
                             @php
-                                $mulai = \Carbon\Carbon::parse($a->kegiatan->tanggal_mulai, 'Asia/Jakarta')->startOfDay();
-                                $selesai = \Carbon\Carbon::parse($a->kegiatan->tanggal_selesai, 'Asia/Jakarta')->startOfDay();
+                                $mulai = $item->tanggal_mulai->copy()->startOfDay();
+                                $selesai = $item->tanggal_selesai->copy()->startOfDay();
                                 $total = max(1, $mulai->diffInDays($selesai));
                                 $elapsed = $today->lt($mulai) ? 0 : ($today->gt($selesai) ? $total : $mulai->diffInDays($today));
                                 $persen = (int) round(min(1, max(0, $elapsed / $total)) * 100);
@@ -109,25 +109,42 @@
                                 $lagi = (int) $today->diffInDays($mulai, false);
                                 $belumMulai = $today->lt($mulai);
                                 $sudahBerakhir = $today->gt($selesai);
-                                $aktif = !$belumMulai && !$sudahBerakhir;
-                                $keterangan = $belumMulai ? 'Mulai '.$lagi.' hari lagi' : ($sudahBerakhir ? 'Periode berakhir' : ($sisa === 0 ? 'Berakhir hari ini' : 'Sisa '.$sisa.' hari'));
+                                $aktif = $item->periode_aktif;
+                                $keterangan = $item->type === 'sub_group'
+                                    ? 'Periode mengikuti Sub Kegiatan'
+                                    : ($belumMulai ? 'Mulai '.$lagi.' hari lagi' : ($sudahBerakhir ? 'Periode berakhir' : ($sisa === 0 ? 'Berakhir hari ini' : 'Sisa '.$sisa.' hari')));
                                 $statusLabel = $aktif ? 'Aktif' : ($belumMulai ? 'Belum dimulai' : 'Sudah berakhir');
                             @endphp
-                            <li class="pt-item" data-role="{{ $a->role }}" data-late="{{ $aktif && $sisa >= 0 && $sisa <= 3 ? 1 : 0 }}" style="--p:{{ $persen }}%">
+                            <li class="pt-item" data-role="{{ $item->role }}" data-late="{{ $aktif && $sisa >= 0 && $sisa <= 3 ? 1 : 0 }}" style="--p:{{ $persen }}%">
                                 <div>
-                                    <h3 class="pt-name">{{ $a->kegiatan->nama_kegiatan }}</h3>
+                                    <h3 class="pt-name">{{ $item->kegiatan->nama_kegiatan }}</h3>
                                     <div class="pt-meta">
-                                        <span class="pt-role">{{ $a->role }}</span>
-                                        <span><i class="bi bi-geo-alt"></i>{{ $a->kecamatan->nama_kecamatan }}</span>
+                                        <span class="pt-role">{{ $item->role }}</span>
+                                        @if($item->type === 'sub_group')
+                                            <span><i class="bi bi-diagram-3"></i>{{ $item->assignments->count() }} Sub Kegiatan ditugaskan</span>
+                                        @else
+                                            <span><i class="bi bi-geo-alt"></i>{{ $item->assignment->kecamatan->nama_kecamatan }}</span>
+                                        @endif
                                     </div>
                                 </div>
                                 <div>
-                                    <div class="pt-period"><b>{{ $mulai->format('d/m/Y') }} – {{ $selesai->format('d/m/Y') }}</b><span>{{ $keterangan }}</span></div>
+                                    <div class="pt-period">
+                                        @if($item->type === 'sub_group')
+                                            <b>Periode Sub Kegiatan</b>
+                                        @else
+                                            <b>{{ $mulai->format('d/m/Y') }} – {{ $selesai->format('d/m/Y') }}</b>
+                                        @endif
+                                        <span>{{ $keterangan }}</span>
+                                    </div>
                                     <div class="pt-bar" role="img" aria-label="Periode berjalan {{ $persen }} persen"><i></i></div>
                                 </div>
                                 <div class="pt-action">
                                     <span class="pt-status {{ $aktif ? '' : 'is-off' }}">{{ $statusLabel }}</span>
-                                    <a class="pt-btn" href="{{ route('petugas.progress.index', $a) }}"><i class="bi bi-folder2-open"></i>Akses Kegiatan</a>
+                                    @if($item->type === 'sub_group')
+                                        <a class="pt-btn" href="{{ route('petugas.sub-kegiatan.index', ['kegiatan' => $item->kegiatan->id, 'role' => $item->role]) }}"><i class="bi bi-diagram-3"></i>Pilih Sub Kegiatan</a>
+                                    @else
+                                        <a class="pt-btn" href="{{ route('petugas.progress.index', $item->assignment) }}"><i class="bi bi-folder2-open"></i>Akses Kegiatan</a>
+                                    @endif
                                 </div>
                             </li>
                         @empty
