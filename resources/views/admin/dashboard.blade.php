@@ -16,6 +16,10 @@
  <article class="admin-feature-card"><span><i class="bi bi-activity"></i></span><h3>Monitoring Progress</h3><p>Pantau perkembangan laporan lapangan dan dokumentasi dari petugas.</p></article>
  <article class="admin-feature-card"><span><i class="bi bi-folder2-open"></i></span><h3>Administrasi</h3><p>Kelola LPD dan kwitansi yang dihasilkan dari kegiatan lapangan.</p></article>
 </div>
+<a class="admin-feature-action admin-feature-action-link" href="{{ route('admin.petugas.index') }}">
+ <div><strong><i class="bi bi-person-vcard me-2"></i>Data Petugas</strong><span>Pantau jumlah pendaftar, bedakan Petugas Mitra dan Organik BPS, serta lihat data akun mereka.</span></div>
+ <span class="btn btn-primary">Lihat Data Petugas <i class="bi bi-arrow-right ms-1"></i></span>
+</a>
 <div class="admin-feature-action">
  <div><strong>Siap mengelola kegiatan?</strong><span>Akses daftar kegiatan untuk mengatur wilayah dan penugasan petugas.</span></div>
  <a class="btn btn-primary" href="{{ route('admin.kegiatan.index') }}"><i class="bi bi-calendar2-check me-2"></i>Kelola Kegiatan <i class="bi bi-arrow-right ms-1"></i></a>
