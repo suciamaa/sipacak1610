@@ -202,14 +202,38 @@ class LpdContentBuilder
     private function respondentOutput(DetailProgress $detail, Penugasan $assignment, string $activityName): string
     {
         if ($assignment->role === 'PPL') {
-            $count = $detail->jumlah_responden;
-            if ($count === null && is_array($detail->output_rincian)) {
-                $count = $detail->output_rincian['pendataan'] ?? null;
+            $outputs = is_array($detail->output_rincian) ? $detail->output_rincian : [];
+            $legacyText = trim((string) ($detail->output_uraian ?? ''));
+
+            // Hanya tampilkan jenis output yang benar-benar dipilih petugas.
+            // Ini mencegah kalimat "0 responden" muncul pada progress yang
+            // hanya mencatat pemutakhiran, atau sebaliknya.
+            $hasPemutakhiran = array_key_exists('listing', $outputs)
+                || preg_match('/pemutakhiran\s*:/iu', $legacyText) === 1;
+            $hasPendataan = array_key_exists('pendataan', $outputs)
+                || preg_match('/pendataan\s*:/iu', $legacyText) === 1;
+
+            $parts = [];
+            if ($hasPemutakhiran) {
+                $count = array_key_exists('listing', $outputs)
+                    ? (int) $outputs['listing']
+                    : $this->legacyOutputCount($legacyText, 'pemutakhiran');
+                $unit = ($detail->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'BS' : 'SLS';
+                $parts[] = "jumlah pemutakhiran sebanyak {$count} {$unit} yang telah diselesaikan";
             }
-            if ($count === null) {
+
+            if ($hasPendataan) {
+                $count = array_key_exists('pendataan', $outputs)
+                    ? (int) $outputs['pendataan']
+                    : $this->legacyOutputCount($legacyText, 'pendataan');
+                $parts[] = "jumlah responden yang didata sebanyak {$count}";
+            }
+
+            if ($parts === []) {
                 return '';
             }
-            return "Dari kegiatan {$activityName}, dihasilkan output jumlah responden sebanyak " . (int) $count . '.';
+
+            return "Dari kegiatan {$activityName}, dihasilkan output " . implode(' dan ', $parts) . '.';
         }
 
         $count = $detail->jumlah_responden_diawasi;
@@ -220,6 +244,16 @@ class LpdContentBuilder
             return '';
         }
         return "Dari kegiatan {$activityName}, dihasilkan output jumlah responden yang diawasi sebanyak " . (int) $count . '.';
+    }
+
+    /** Mengambil jumlah dari format output lama untuk kompatibilitas data historis. */
+    private function legacyOutputCount(string $outputText, string $label): int
+    {
+        $pattern = $label === 'pemutakhiran'
+            ? '/pemutakhiran\s*:\s*(\d+)/iu'
+            : '/pendataan\s*:\s*(\d+)/iu';
+
+        return preg_match($pattern, $outputText, $matches) === 1 ? (int) $matches[1] : 0;
     }
 
     private function appendEvent(array &$events, array $item, string $type, ?int $start, ?int $end, string $narrative): void
@@ -313,7 +347,8 @@ class LpdContentBuilder
 
         $clean = static fn ($value): string => rtrim(trim((string) $value), " \t\n\r.");
         $travelDescription = $clean($detail->perjalanan_uraian);
-        $coordinationDescription = $clean($detail->koordinasi_uraian);
+        $coordinationItems = is_array($detail->koordinasi_rincian) ? $detail->koordinasi_rincian : [];
+        $coordinationDescription = $clean($coordinationItems ? implode(' ', array_map(fn ($item) => trim(($item['pihak'] ?? '') . ': ' . ($item['uraian'] ?? ''), ': '), $coordinationItems)) : $detail->koordinasi_uraian);
         $activityDescription = $clean($detail->kegiatan_uraian);
 
         $paragraph1 = $travelDescription !== ''
@@ -381,8 +416,7 @@ class LpdContentBuilder
         string $location
     ): string {
         if ($assignment->role === 'PPL') {
-            $respondents = (int) ($detail->jumlah_responden ?? 0);
-            return "Dari kegiatan {$activityName}, dihasilkan output jumlah responden sebanyak {$respondents}.";
+            return $this->respondentOutput($detail, $assignment, $activityName);
         }
 
         $supervisedRespondents = (int) ($detail->jumlah_responden_diawasi ?? 0);

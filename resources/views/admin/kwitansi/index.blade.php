@@ -7,10 +7,11 @@
 <div class="card p-3 mb-3">
     <h5>Siapkan Data Administrasi Kwitansi</h5>
     <p>Unduh template yang sudah berisi daftar progress petugas per tanggal. Lengkapi data perjalanan dinas pada setiap baris, lalu isi identitas pejabat sebelum mengunggah kembali.</p>
-    <a class="btn btn-outline-success mb-3" href="{{ route('admin.kwitansi.template', $kegiatan) }}">Download Template Excel</a>
+    <a class="btn btn-outline-success mb-3" href="{{ route('admin.kwitansi.template', $kegiatan) }}@if($subId){{ '?sub_kegiatan_id='.$subId }}@endif">Download Template Excel</a>
 
     <form method="POST" enctype="multipart/form-data" action="{{ route('admin.kwitansi.import', $kegiatan) }}">
         @csrf
+        @if($subId)<input type="hidden" name="sub_kegiatan_id" value="{{ $subId }}">@endif
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label class="form-label">Nama Bendahara Pengeluaran</label>
@@ -80,8 +81,8 @@
                     @if($matched)
                         <form method="POST" action="{{ route('admin.kwitansi.generate', [$kegiatan, $row['progress']->id]) }}">
                             @csrf
-                            <input type="hidden" name="penugasan_id" value="{{ $row['assignment']->id }}">
                             @if($subId)<input type="hidden" name="sub_kegiatan_id" value="{{ $subId }}">@endif
+                            <input type="hidden" name="penugasan_id" value="{{ $row['assignment']->id }}">
                             <button class="btn btn-sm btn-success">Generate / Download PDF</button>
                         </form>
                     @else

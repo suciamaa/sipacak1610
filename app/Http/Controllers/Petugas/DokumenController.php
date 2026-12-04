@@ -22,11 +22,12 @@ class DokumenController extends Controller
         abort_unless($penugasan->petugas()->where('user_id', auth()->id())->exists(), 404);
     }
 
-    public function index(Penugasan $penugasan)
+    public function index(Penugasan $penugasan, DocumentService $documentService)
     {
         $this->own($penugasan);
         $penugasan->load('kegiatan');
         $days = $penugasan->progress()->orderByDesc('tanggal')->paginate(20);
+        $kwitansiAdmin = $documentService->administrasiKwitansi($penugasan);
 
         foreach ($days as $day) {
             $day->setRelation('lpd', collect([
@@ -35,10 +36,7 @@ class DokumenController extends Controller
             $day->setRelation('kwitansi', collect([
                 Kwitansi::where('penugasan_id', $penugasan->id)->whereDate('tanggal', $day->tanggal)->first(),
             ])->filter());
-            $adminKwitansi = $penugasan->kegiatan->administrasiKwitansi()
-                ->where('sub_kegiatan_id', $penugasan->sub_kegiatan_id)
-                ->first();
-            $day->kwitansi_data = $adminKwitansi?->rows()
+            $day->kwitansi_data = $kwitansiAdmin?->rows()
                 ->where('penugasan_id', $penugasan->id)
                 ->whereDate('tanggal', $day->tanggal)
                 ->where('status_matching', 'cocok')
@@ -48,7 +46,7 @@ class DokumenController extends Controller
         return view('petugas.dokumen.index', compact('penugasan', 'days'));
     }
 
-    public function download(Penugasan $penugasan, string $type, Request $request)
+    public function download(Penugasan $penugasan, string $type, Request $request, DocumentService $documentService)
     {
         $this->own($penugasan);
         abort_unless(in_array($type, ['lpd', 'kwitansi'], true), 404);
@@ -93,7 +91,7 @@ class DokumenController extends Controller
         if ($request->query('format') === 'pdf') {
             return $type === 'lpd'
                 ? $this->downloadLpdBundle($penugasan, $documents)
-                : $this->downloadKwitansiBundle($penugasan, $documents);
+                : $this->downloadKwitansiBundle($penugasan, $documents, $documentService->administrasiKwitansi($penugasan));
         }
 
         abort_unless(class_exists(\ZipArchive::class), 501, 'Fitur unduh seluruh periode ZIP memerlukan ekstensi PHP ZIP aktif.');
@@ -147,12 +145,9 @@ class DokumenController extends Controller
         ]);
     }
 
-    private function downloadKwitansiBundle(Penugasan $penugasan, $documents)
+    private function downloadKwitansiBundle(Penugasan $penugasan, $documents, $admin)
     {
-        $admin = $penugasan->kegiatan->administrasiKwitansi()
-            ->where('sub_kegiatan_id', $penugasan->sub_kegiatan_id)
-            ->first();
-        abort_unless($admin, 404, 'Data administrasi kwitansi untuk kegiatan ini belum tersedia.');
+        abort_unless($admin, 404, 'Data administrasi kwitansi belum tersedia.');
         $items = [];
 
         foreach ($documents as $document) {

@@ -52,7 +52,11 @@
     </section>
     <section class="sd-panel"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div><h5>Daftar Petugas</h5><p class="sd-muted">Petugas yang ditugaskan khusus pada Sub Kegiatan ini.</p></div><span class="badge text-bg-light">{{ $assignments->count() }} penugasan</span></div>
         <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Nama Petugas</th><th>Email</th><th>Kecamatan</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-        @forelse($assignments as $assignment)<tr><td class="fw-semibold">{{ $assignment->petugas->nama_lengkap }}</td><td>{{ $assignment->petugas->user->email ?? '—' }}</td><td>{{ $assignment->kecamatan->nama_kecamatan }}</td><td>{{ $assignment->role }}</td><td><span class="badge {{ $assignment->status_penugasan === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($assignment->status_penugasan) }}</span></td><td><div class="d-inline-flex flex-wrap gap-1">
+        @forelse($assignments as $assignment)<tr><td class="fw-semibold">{{ $assignment->petugas->nama_lengkap }}</td><td>{{ $assignment->petugas->user->email ?? '—' }}</td><td><strong>{{ $assignment->kecamatan->nama_kecamatan }}</strong>
+                    @if($assignment->wilayahScopes->isNotEmpty())
+                        <small class="d-block text-secondary mt-1">{{ $assignment->wilayahScopes->map(fn($scope) => $scope->desaKelurahan?->nama_wilayah . ' · ' . ($scope->subSls ? 'Sub-SLS ' . $scope->subSls->nmsubsls : 'SLS ' . ($scope->sls?->nmsls ?? '')))->unique()->implode(', ') }}</small>
+                    @endif
+                </td><td>{{ $assignment->role }}</td><td><span class="badge {{ $assignment->status_penugasan === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($assignment->status_penugasan) }}</span></td><td><div class="d-inline-flex flex-wrap gap-1">
                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.penugasan.edit', $assignment) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
                 <form method="POST" action="{{ route('admin.penugasan.destroy', $assignment) }}" class="m-0" onsubmit="return confirm('Hapus penugasan petugas ini?')">@csrf @method('DELETE')
                     <button class="btn btn-sm btn-outline-danger" type="submit" @disabled($assignment->progress->isNotEmpty()) @if($assignment->progress->isNotEmpty()) title="Sudah memiliki progress. Nonaktifkan penugasan agar riwayat tetap tersimpan." @endif><i class="bi bi-trash3 me-1"></i>Hapus</button>

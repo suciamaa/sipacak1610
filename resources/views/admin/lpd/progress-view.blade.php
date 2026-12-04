@@ -55,7 +55,7 @@
                 </div>
             </div>
             <div class="view-activity">
-                <h4>3. Jenis Kegiatan (Listing/Pendataan/Pengawasan/Supervisi)</h4>
+                <h4>3. Jenis Kegiatan (Pemutakhiran/Pendataan/Pengawasan/Supervisi)</h4>
                 <div class="view-grid">
                     <div class="view-item"><span class="view-label">Jam Mulai – Selesai</span><div class="view-value">{{ substr((string)$detail->kegiatan_jam_mulai,0,5) }} – {{ substr((string)$detail->kegiatan_jam_selesai,0,5) }}</div></div>
                     <div class="view-item full"><span class="view-label">Uraian Jenis Kegiatan</span><div class="view-value">{{ $detail->kegiatan_uraian }}</div></div>

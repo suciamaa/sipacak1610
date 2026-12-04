@@ -61,13 +61,14 @@ class ProgressController extends Controller
     {
         $this->owned($penugasan);
 
-        return response()->json(
-            MasterDesaKelurahan::where('kecamatan_id', $penugasan->kecamatan_id)
-                ->whereHas('sls')
-                ->orderBy('jenis_wilayah')
-                ->orderBy('nama_wilayah')
-                ->get(['id', 'nama_wilayah', 'jenis_wilayah'])
-        );
+        $scope = $penugasan->wilayahScopes();
+        $query = MasterDesaKelurahan::where('kecamatan_id', $penugasan->kecamatan_id)->whereHas('sls');
+        if ($scope->exists()) {
+            $query->whereIn('id', $scope->pluck('desa_kelurahan_id')->unique());
+        }
+
+        return response()->json($query->orderBy('jenis_wilayah')->orderBy('nama_wilayah')
+            ->get(['id', 'nama_wilayah', 'jenis_wilayah']));
     }
 
     public function blokSensusOptions(Penugasan $penugasan)
@@ -91,6 +92,12 @@ class ProgressController extends Controller
             ];
         })->values();
 
+        $scopes = $penugasan->wilayahScopes;
+        if ($scopes->isNotEmpty()) {
+            $allowedVillageIds = $scopes->pluck('desa_kelurahan_id')->unique()->all();
+            $villages = $villages->filter(fn ($village) => $village['id'] && in_array((int) $village['id'], $allowedVillageIds, true))->values();
+        }
+
         return response()->json(['villages' => $villages]);
     }
 
@@ -99,10 +106,24 @@ class ProgressController extends Controller
         $this->owned($penugasan);
         abort_unless((int) $desa->kecamatan_id === (int) $penugasan->kecamatan_id, 404);
 
+        $scopes = $penugasan->wilayahScopes()->where('desa_kelurahan_id', $desa->id)->get();
+        $slsQuery = MasterSls::where('desa_kelurahan_id', $desa->id)->orderBy('nmsls');
+        $subQuery = MasterSubSls::whereHas('sls', fn ($query) => $query->where('desa_kelurahan_id', $desa->id))
+            ->with('sls:id,nmsls')->orderBy('nmsubsls');
+        if ($scopes->isNotEmpty()) {
+            $fullSlsIds = $scopes->whereNull('sub_sls_id')->pluck('sls_id')->all();
+            $allowedSlsIds = $scopes->pluck('sls_id')->unique()->all();
+            $slsQuery->whereIn('id', $allowedSlsIds);
+            $subIds = $scopes->whereNotNull('sub_sls_id')->pluck('sub_sls_id')->all();
+            $subQuery->where(function ($query) use ($fullSlsIds, $subIds) {
+                if ($fullSlsIds) $query->whereIn('sls_id', $fullSlsIds);
+                if ($subIds) $query->orWhereIn('id', $subIds);
+            });
+        }
+
         return response()->json([
-            'sls' => MasterSls::where('desa_kelurahan_id', $desa->id)->orderBy('nmsls')->get(['id', 'nmsls']),
-            'sub_sls' => MasterSubSls::whereHas('sls', fn ($query) => $query->where('desa_kelurahan_id', $desa->id))
-                ->with('sls:id,nmsls')->orderBy('nmsubsls')->get(['id', 'sls_id', 'nmsubsls']),
+            'sls' => $slsQuery->get(['id', 'nmsls']),
+            'sub_sls' => $subQuery->get(['id', 'sls_id', 'nmsubsls']),
         ]);
     }
 
@@ -190,7 +211,9 @@ class ProgressController extends Controller
     public function edit(Penugasan $penugasan, ProgressHarian $progress)
     {
         $this->owned($penugasan);
-        $this->ensureOpen($penugasan);
+        if (!request()->routeIs('admin.*')) {
+            $this->ensureOpen($penugasan);
+        }
         abort_unless($progress->penugasan_id === $penugasan->id, 404);
         $penugasan->load('kegiatan', 'kecamatan');
         $progress->load('details.dokumentasi', 'details.uraian', 'details.permasalahan', 'uraian', 'permasalahan');
@@ -301,17 +324,21 @@ class ProgressController extends Controller
             'details.*.sls' => ['nullable', 'string', 'max:150'],
             'details.*.perjalanan_jam_mulai' => ['required', 'date_format:H:i'],
             'details.*.perjalanan_jam_selesai' => ['required', 'date_format:H:i'],
-            'details.*.perjalanan_uraian' => ['required', 'string', 'max:2000'],
+            'details.*.perjalanan_uraian' => ['required', 'string', 'min:150', 'max:2000'],
             'details.*.koordinasi_jam_mulai' => ['nullable', 'date_format:H:i'],
             'details.*.koordinasi_jam_selesai' => ['nullable', 'date_format:H:i'],
-            'details.*.koordinasi_uraian' => ['nullable', 'string', 'max:2000'],
+            'details.*.koordinasi_items' => ['nullable', 'array', 'max:20'],
+            'details.*.koordinasi_items.*.jam_mulai' => ['nullable', 'date_format:H:i'],
+            'details.*.koordinasi_items.*.jam_selesai' => ['nullable', 'date_format:H:i'],
+            'details.*.koordinasi_items.*.pihak' => ['nullable', 'string', 'max:150'],
+            'details.*.koordinasi_items.*.uraian' => ['nullable', 'string', 'max:2000'],
             // Jenis Kegiatan sekarang memakai daftar kegiatan dinamis:
             // details[*].kegiatan_items[*].{jam_mulai,jam_selesai,uraian}.
             // Field tunggal kegiatan_jam_mulai/jam_selesai sudah tidak dikirim form.
             'details.*.kegiatan_items' => ['required', 'array', 'min:1'],
             'details.*.kegiatan_items.*.jam_mulai' => ['required', 'date_format:H:i'],
             'details.*.kegiatan_items.*.jam_selesai' => ['required', 'date_format:H:i'],
-            'details.*.kegiatan_items.*.uraian' => ['required', 'string', 'max:2000'],
+            'details.*.kegiatan_items.*.uraian' => ['required', 'string', 'min:150', 'max:2000'],
             'details.*.output_jenis' => ['required', 'array', 'min:1'],
             'details.*.output_jenis.*' => ['required', 'string', 'in:listing,pendataan,pendampingan,pemeriksaan'],
             // Output disimpan satu kali pada setiap detail SLS, terpisah dari daftar kegiatan.
@@ -324,8 +351,8 @@ class ProgressController extends Controller
             'details.*.assignment_keluarga' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'details.*.assignment_usaha' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'details.*.assignment_usaha_dengan_keluarga' => ['nullable', 'integer', 'min:0', 'max:1000000'],
-            'permasalahan' => ['required', 'string', 'min:100', 'max:5000'],
-            'solusi' => ['required', 'string', 'min:100', 'max:5000'],
+            'permasalahan' => ['required', 'string', 'min:150', 'max:5000'],
+            'solusi' => ['required', 'string', 'min:150', 'max:5000'],
             'foto' => ['nullable', 'array', 'max:' . self::MAX_PHOTOS],
             'foto.*' => ['image', 'mimes:jpg,jpeg,png', 'max:250'],
             'hapus_dokumentasi' => ['nullable', 'array'],
@@ -345,19 +372,21 @@ class ProgressController extends Controller
             'details.*.perjalanan_jam_mulai.required' => 'Jam mulai Perjalanan wajib diisi.',
             'details.*.perjalanan_jam_selesai.required' => 'Jam selesai Perjalanan wajib diisi.',
             'details.*.perjalanan_uraian.required' => 'Uraian Perjalanan wajib diisi.',
+            'details.*.perjalanan_uraian.min' => 'Uraian Perjalanan minimal 150 karakter.',
             'details.*.kegiatan_items.required' => 'Tambahkan minimal satu Jenis Kegiatan.',
             'details.*.kegiatan_items.*.jam_mulai.required' => 'Jam mulai setiap Jenis Kegiatan wajib diisi.',
             'details.*.kegiatan_items.*.jam_selesai.required' => 'Jam selesai setiap Jenis Kegiatan wajib diisi.',
             'details.*.kegiatan_items.*.uraian.required' => 'Uraian setiap Jenis Kegiatan wajib diisi.',
+            'details.*.kegiatan_items.*.uraian.min' => 'Uraian setiap Jenis Kegiatan minimal 150 karakter.',
             'details.*.output_jenis.required' => 'Pilih minimal satu jenis output yang sesuai dengan peran petugas.',
             'details.*.output_jenis.*.required' => 'Jenis output wajib dipilih.',
             'details.*.output_jumlah.*.integer' => 'Jumlah output harus berupa angka bulat.',
             'details.*.output_jumlah.*.min' => 'Jumlah output tidak boleh kurang dari 0.',
             'details.*.output_jumlah.*.max' => 'Jumlah output maksimal 1.000.000.',
             'permasalahan.required' => 'Uraian Permasalahan yang Dihadapi wajib diisi.',
-            'permasalahan.min' => 'Uraian Permasalahan yang Dihadapi minimal 100 karakter.',
+            'permasalahan.min' => 'Uraian Permasalahan yang Dihadapi minimal 150 karakter.',
             'solusi.required' => 'Uraian Solusi Penyelesaian Masalah wajib diisi.',
-            'solusi.min' => 'Uraian Solusi Penyelesaian Masalah minimal 100 karakter.',
+            'solusi.min' => 'Uraian Solusi Penyelesaian Masalah minimal 150 karakter.',
             'foto.max' => 'Maksimal ' . self::MAX_PHOTOS . ' foto dokumentasi.',
             'foto.*.image' => 'File dokumentasi harus berupa gambar.',
             'foto.*.max' => 'Ukuran setiap foto maksimal 250 KB.',
@@ -409,6 +438,19 @@ class ProgressController extends Controller
 
         $existingDetails = [];
         foreach ($data['details'] as $index => $detailData) {
+            $assignedScopes = $penugasan->wilayahScopes;
+            if ($assignedScopes->isNotEmpty()) {
+                $villageId = (int) ($detailData['desa_kelurahan_id'] ?? 0);
+                $isAllowed = $assignedScopes->contains(function ($scope) use ($detailData, $villageId) {
+                    if ((int) $scope->desa_kelurahan_id !== $villageId) return false;
+                    if (($detailData['jenis_data_wilayah'] ?? 'sls') === 'blok_sensus') return true;
+                    if ($scope->sub_sls_id) return (int) ($detailData['sub_sls_id'] ?? 0) === (int) $scope->sub_sls_id;
+                    return (int) ($detailData['sls_id'] ?? 0) === (int) $scope->sls_id;
+                });
+                if (!$isAllowed) {
+                    $this->validationError("details.$index.sub_sls_id", 'Lokasi yang dipilih berada di luar cakupan wilayah penugasan Anda.');
+                }
+            }
             $allowedOutputs = $penugasan->role === 'PPL' ? ['listing', 'pendataan'] : ['pendampingan', 'pemeriksaan'];
             $selectedOutputs = array_values(array_unique($detailData['output_jenis'] ?? []));
             if (!$selectedOutputs || array_diff($selectedOutputs, $allowedOutputs)) {
@@ -427,7 +469,7 @@ class ProgressController extends Controller
             $data['details'][$index]['jumlah_responden_diawasi'] = $outputCounts['pendampingan'] ?? 0;
             $data['details'][$index]['jumlah_dokumen_diperiksa'] = $outputCounts['pemeriksaan'] ?? 0;
             $outputLabels = [
-                'listing' => 'Listing: ' . ($outputCounts['listing'] ?? 0) . ' SLS/BS',
+                'listing' => 'Pemutakhiran: ' . ($outputCounts['listing'] ?? 0) . ' SLS/BS',
                 'pendataan' => 'Pendataan: ' . ($outputCounts['pendataan'] ?? 0) . ' Responden',
                 'pendampingan' => 'Pendampingan Pendataan Responden: ' . ($outputCounts['pendampingan'] ?? 0) . ' SLS/BS',
                 'pemeriksaan' => 'Pemeriksaan Dokumen: ' . ($outputCounts['pemeriksaan'] ?? 0) . ' Responden',
@@ -450,7 +492,37 @@ class ProgressController extends Controller
             $data['details'][$index]['kegiatan_uraian'] = implode("\n\n", $descriptions);
             unset($data['details'][$index]['kegiatan_items']);
 
-            foreach (['perjalanan' => 'Perjalanan', 'koordinasi' => 'Koordinasi Penguasa Wilayah'] as $prefix => $label) {
+            // Koordinasi bersifat opsional dan dapat terdiri dari beberapa pihak yang ditemui.
+            $coordinationItems = array_values(array_filter($detailData['koordinasi_items'] ?? [], function ($item) {
+                return trim((string) ($item['pihak'] ?? '')) !== ''
+                    || trim((string) ($item['uraian'] ?? '')) !== ''
+                    || !empty($item['jam_mulai']) || !empty($item['jam_selesai']);
+            }));
+            $coordinationStarts = []; $coordinationEnds = []; $coordinationDescriptions = [];
+            foreach ($coordinationItems as $coordIndex => $coord) {
+                if (empty($coord['jam_mulai']) || empty($coord['jam_selesai']) || trim((string) ($coord['pihak'] ?? '')) === '' || trim((string) ($coord['uraian'] ?? '')) === '') {
+                    $this->validationError("details.$index.koordinasi_items.$coordIndex.uraian", 'Lengkapi nama pihak yang ditemui, jam mulai, jam selesai, dan uraian untuk setiap koordinasi yang diisi.');
+                }
+                if (mb_strlen(trim((string) $coord['uraian'])) < 150) {
+                    $this->validationError("details.$index.koordinasi_items.$coordIndex.uraian", 'Uraian koordinasi wajib minimal 150 karakter.');
+                }
+                if ($coord['jam_selesai'] < $coord['jam_mulai']) {
+                    $this->validationError("details.$index.koordinasi_items.$coordIndex.jam_selesai", 'Jam selesai koordinasi tidak boleh lebih awal daripada jam mulai.');
+                }
+                if ($coord['jam_mulai'] < '13:00' && $coord['jam_selesai'] > '12:00') {
+                    $this->validationError("details.$index.koordinasi_items.$coordIndex.jam_mulai", 'Koordinasi tidak boleh berlangsung pada waktu istirahat pukul 12.00–13.00.');
+                }
+                $coordinationStarts[] = $coord['jam_mulai'];
+                $coordinationEnds[] = $coord['jam_selesai'];
+                $coordinationDescriptions[] = trim((string) $coord['pihak']) . ': ' . trim((string) $coord['uraian']);
+            }
+            $data['details'][$index]['koordinasi_rincian'] = $coordinationItems;
+            $data['details'][$index]['koordinasi_jam_mulai'] = $coordinationStarts ? min($coordinationStarts) : null;
+            $data['details'][$index]['koordinasi_jam_selesai'] = $coordinationEnds ? max($coordinationEnds) : null;
+            $data['details'][$index]['koordinasi_uraian'] = $coordinationDescriptions ? implode("\n\n", $coordinationDescriptions) : null;
+            unset($data['details'][$index]['koordinasi_items']);
+
+            foreach (['perjalanan' => 'Perjalanan'] as $prefix => $label) {
                 if (($detailData[$prefix . '_jam_mulai'] ?? '') && ($detailData[$prefix . '_jam_selesai'] ?? '') && $detailData[$prefix . '_jam_selesai'] < $detailData[$prefix . '_jam_mulai']) {
                     $this->validationError("details.$index.{$prefix}_jam_selesai", "Jam selesai {$label} tidak boleh lebih awal daripada jam mulai.");
                 }
@@ -458,11 +530,38 @@ class ProgressController extends Controller
                     $this->validationError("details.$index.{$prefix}_jam_mulai", "{$label} tidak boleh berlangsung pada waktu istirahat pukul 12.00–13.00.");
                 }
             }
-            if (empty($data['details'][$index]['koordinasi_jam_mulai']) || empty($data['details'][$index]['koordinasi_jam_selesai'])) {
-                $data['details'][$index]['koordinasi_jam_mulai'] = null;
-                $data['details'][$index]['koordinasi_jam_selesai'] = null;
-            }
 
+            // Validasi server-side: setiap rentang waktu dalam satu detail wilayah harus unik/tidak overlap.
+            // Rentang yang hanya bersinggungan (mis. 07:00-08:00 dan 08:00-09:00) tetap diperbolehkan.
+            $timeIntervals = [];
+            $journeyStart = $detailData['perjalanan_jam_mulai'] ?? null;
+            $journeyEnd = $detailData['perjalanan_jam_selesai'] ?? null;
+            if ($journeyStart && $journeyEnd && $journeyEnd > $journeyStart) {
+                $timeIntervals[] = ['start' => $journeyStart, 'end' => $journeyEnd, 'label' => 'Perjalanan', 'path' => "details.$index.perjalanan_jam_mulai"];
+            }
+            foreach ($items as $itemIndex => $item) {
+                $startTime = $item['jam_mulai'] ?? null;
+                $endTime = $item['jam_selesai'] ?? null;
+                if ($startTime && $endTime && $endTime > $startTime) {
+                    $timeIntervals[] = ['start' => $startTime, 'end' => $endTime, 'label' => 'Kegiatan ' . ($itemIndex + 1), 'path' => "details.$index.kegiatan_items.$itemIndex.jam_mulai"];
+                }
+            }
+            foreach ($coordinationItems as $coordIndex => $coord) {
+                $startTime = $coord['jam_mulai'] ?? null;
+                $endTime = $coord['jam_selesai'] ?? null;
+                if ($startTime && $endTime && $endTime > $startTime) {
+                    $timeIntervals[] = ['start' => $startTime, 'end' => $endTime, 'label' => 'Koordinasi ' . ($coordIndex + 1), 'path' => "details.$index.koordinasi_items.$coordIndex.jam_mulai"];
+                }
+            }
+            for ($timeIndex = 0; $timeIndex < count($timeIntervals); $timeIndex++) {
+                for ($otherIndex = $timeIndex + 1; $otherIndex < count($timeIntervals); $otherIndex++) {
+                    $first = $timeIntervals[$timeIndex];
+                    $second = $timeIntervals[$otherIndex];
+                    if ($first['start'] < $second['end'] && $first['end'] > $second['start']) {
+                        $this->validationError($second['path'], 'Jam ' . $second['label'] . ' (' . $second['start'] . '–' . $second['end'] . ') bertabrakan dengan ' . $first['label'] . ' (' . $first['start'] . '–' . $first['end'] . '). Silakan pilih rentang waktu yang berbeda.');
+                    }
+                }
+            }
             $detail = null;
             if (!empty($detailData['id'])) {
                 $detailQuery = DetailProgress::where('id', $detailData['id'])
@@ -779,7 +878,9 @@ class ProgressController extends Controller
     public function destroy(Request $request, Penugasan $penugasan, ProgressHarian $progress)
     {
         $this->owned($penugasan);
-        $this->ensureOpen($penugasan);
+        if (!request()->routeIs('admin.*')) {
+            $this->ensureOpen($penugasan);
+        }
         abort_unless($progress->penugasan_id === $penugasan->id, 404);
         $before = $progress->load('details')->toArray();
         $date = $progress->tanggal->toDateString();

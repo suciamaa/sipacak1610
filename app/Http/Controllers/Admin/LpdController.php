@@ -15,6 +15,10 @@ class LpdController extends Controller {
   foreach ($assignments as $assignment) {
    foreach ($assignment->progress as $progress) {
     $doc = $assignment->lpd->first(fn($item) => $item->tanggal->format('Y-m-d') === $progress->tanggal->toDateString());
+    if ($doc?->is_deleted) {
+     $rows->push(['penugasan'=>$assignment,'progress'=>$progress,'doc'=>$doc]);
+     continue;
+    }
     if (
      !$doc
      || $doc->status_lpd !== 'sudah_dibuat'
@@ -75,6 +79,7 @@ class LpdController extends Controller {
    ->whereKey($document->penugasan_id)
    ->firstOrFail();
 
+  abort_if($document->is_deleted, 404, 'Dokumen LPD telah dihapus.');
   if ($document->status_lpd !== 'sudah_dibuat'
       || $document->layout_version !== DocumentService::LPD_LAYOUT_VERSION
       || !$document->file_pdf
@@ -90,6 +95,22 @@ class LpdController extends Controller {
 
   return Storage::disk('local')->download($document->file_pdf, DocumentFilename::make('lpd', $kegiatan->nama_kegiatan, $assignment->petugas->nama_lengkap, $document->tanggal));
  }
+ public function destroy(Kegiatan $kegiatan, Lpd $document)
+ {
+  abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya']), 404);
+  $assignment = $kegiatan->penugasan()->whereKey($document->penugasan_id)->firstOrFail();
+  if ($document->file_pdf && Storage::disk('local')->exists($document->file_pdf)) {
+   Storage::disk('local')->delete($document->file_pdf);
+  }
+  $document->update(['is_deleted' => true, 'status_lpd' => 'belum_dibuat', 'file_pdf' => null, 'generated_at' => null]);
+  ActivityLog::create([
+   'user_id' => auth()->id(), 'aksi' => 'delete', 'entitas' => 'lpd', 'entitas_id' => $document->id,
+   'data_sebelum' => ['penugasan_id'=>$assignment->id, 'tanggal'=>$document->tanggal?->toDateString()],
+   'data_sesudah' => ['is_deleted'=>true], 'ip_address' => request()->ip(),
+  ]);
+  return back()->with('status', 'Dokumen LPD dihapus. Data progress petugas tetap tersimpan.');
+ }
+
  public function generate(Kegiatan $kegiatan,$progress,DocumentService $service){abort_unless(in_array($kegiatan->tujuan_akhir,['lpd','keduanya']),404);$p=$kegiatan->penugasan()->when(request('sub_kegiatan_id'),fn($q)=>$q->where('sub_kegiatan_id',request('sub_kegiatan_id')))->with('progress.details.dokumentasi')->findOrFail(request('penugasan_id'));$day=$p->progress->firstWhere('id',(int)$progress);abort_unless($day,404);$doc=$service->lpd($p,$day);$p->loadMissing('petugas', 'kegiatan');
   return response()->download(storage_path('app/private/'.$doc->file_pdf), DocumentFilename::make('lpd', $kegiatan->nama_kegiatan, $p->petugas->nama_lengkap, $doc->tanggal));}
 }

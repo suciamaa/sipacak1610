@@ -764,3 +764,60 @@
     font-size: .84rem;
   }
 }
+
+
+/* ===== Penyelarasan jarak antarbagian form progress ===== */
+.pf .pf-panel{padding:20px 22px 18px}
+.pf .pf-rows{gap:18px}
+.pf .pf-card{margin:0;}
+.pf .pf-card-body{padding:18px 20px 20px}
+.pf .pf-block + .pf-block{margin-top:20px;padding-top:18px}
+.pf .pf-block-activities{margin-top:20px;padding-top:18px}
+.pf .pf-h2{margin-bottom:12px}
+.pf .pf-grid{row-gap:14px;column-gap:20px}
+.pf .pf-field{min-width:0}
+.pf .pf-field label{margin-bottom:6px}
+.pf .pf-step{gap:14px}
+.pf .pf-steps{gap:20px}
+.pf .pf-step-body h3{margin-bottom:10px}
+.pf .pf-step-body > .pf-grid,
+.pf .pf-step-body > .pf-kegiatan-items,
+.pf .pf-step-body > .pf-field,
+.pf .pf-step-body > .pf-hint{margin-top:12px}
+.pf .pf-kegiatan-items{gap:16px}
+.pf .pf-kegiatan-item{padding:16px;}
+.pf .pf-kegiatan-item-head{margin-bottom:14px}
+.pf .pf-activity-description{margin-top:16px}
+.pf .pf-issue{padding:18px 0 14px;gap:16px}
+.pf .pf-issue-body > * + *{margin-top:12px}
+.pf .documentation-section{margin-top:12px;padding:18px}
+.pf .documentation-head{margin-bottom:16px}
+.pf .documentation-list,.pf .new-documentation-list{gap:12px}
+.pf .documentation-row{gap:16px;padding:12px}
+.pf .pf-output-options{gap:12px}
+.pf .pf-output-option{padding:16px}
+.pf .pf-actions{margin-top:24px;padding-top:20px}
+.pf .pf-time-warning{padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f3d2a6}
+
+@media (max-width:640px){
+  .pf .pf-panel{padding:14px}
+  .pf .pf-rows{gap:14px}
+  .pf .pf-card-body{padding:14px}
+  .pf .pf-block + .pf-block,.pf .pf-block-activities{margin-top:16px;padding-top:14px}
+  .pf .pf-h2{margin-bottom:10px}
+  .pf .pf-step{padding:14px 0;row-gap:0}
+  .pf .pf-step-body h3{margin-bottom:0}
+  .pf .pf-step-body > .pf-grid,
+  .pf .pf-step-body > .pf-kegiatan-items,
+  .pf .pf-step-body > .pf-field,
+  .pf .pf-step-body > .pf-hint{margin-top:12px}
+  .pf .pf-kegiatan-items{gap:12px}
+  .pf .pf-kegiatan-item{padding:12px}
+  .pf .pf-kegiatan-item-head{margin-bottom:10px}
+  .pf .pf-activity-description{margin-top:12px}
+  .pf .pf-issue{padding:14px 0 10px;gap:12px}
+  .pf .documentation-section{margin-top:10px;padding:12px}
+  .pf .documentation-row{gap:9px;padding:8px}
+  .pf .pf-output-options{gap:9px}
+  .pf .pf-output-option{padding:10px 12px}
+}

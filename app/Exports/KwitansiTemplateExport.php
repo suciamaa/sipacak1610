@@ -9,7 +9,7 @@ use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 
 class KwitansiTemplateExport implements FromArray, WithHeadings, ShouldAutoSize
 {
-    public function __construct(private readonly Kegiatan $kegiatan) {}
+    public function __construct(private readonly Kegiatan $kegiatan, private readonly ?int $subKegiatanId = null) {}
 
     public function headings(): array
     {
@@ -32,6 +32,7 @@ class KwitansiTemplateExport implements FromArray, WithHeadings, ShouldAutoSize
     public function array(): array
     {
         $assignments = $this->kegiatan->penugasan()
+            ->where('sub_kegiatan_id', $this->subKegiatanId)
             ->with(['petugas', 'kecamatan', 'progress.details.desaKelurahan'])
             ->get();
         $rows = [];

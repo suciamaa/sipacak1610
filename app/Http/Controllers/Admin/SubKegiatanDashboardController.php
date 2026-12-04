@@ -11,7 +11,7 @@ class SubKegiatanDashboardController extends Controller
     public function show(Kegiatan $kegiatan, SubKegiatan $subKegiatan)
     {
         abort_unless((int) $subKegiatan->kegiatan_id === (int) $kegiatan->id, 404);
-        $subKegiatan->load(['penugasan.petugas.user', 'penugasan.kecamatan', 'penugasan.progress']);
+        $subKegiatan->load(['penugasan.petugas.user', 'penugasan.kecamatan', 'penugasan.progress','penugasan.wilayahScopes.desaKelurahan','penugasan.wilayahScopes.sls','penugasan.wilayahScopes.subSls']);
         $assignments = $subKegiatan->penugasan;
         $ids = $assignments->pluck('id');
         $totalProgress = ProgressHarian::whereIn('penugasan_id', $ids)->count();

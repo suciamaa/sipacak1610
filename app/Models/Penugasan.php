@@ -9,6 +9,7 @@ class Penugasan extends Model {
  public function kegiatan(): BelongsTo { return $this->belongsTo(Kegiatan::class); }
  public function petugas(): BelongsTo { return $this->belongsTo(Petugas::class); }
  public function kecamatan(): BelongsTo { return $this->belongsTo(Kecamatan::class); }
+ public function wilayahScopes(): HasMany { return $this->hasMany(PenugasanWilayah::class, 'penugasan_id'); }
  public function progress(): HasMany { return $this->hasMany(ProgressHarian::class); }
  public function lpd(): HasMany { return $this->hasMany(Lpd::class); }
  public function kwitansi(): HasMany { return $this->hasMany(Kwitansi::class); }

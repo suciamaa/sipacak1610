@@ -45,7 +45,11 @@
         <tr>
             <td class="fw-semibold">{{ $p->petugas->nama_lengkap }}</td>
             <td>{{ $p->petugas->user->email }}</td>
-            <td>{{ $p->kecamatan->nama_kecamatan }}</td>
+            <td><strong>{{ $p->kecamatan->nama_kecamatan }}</strong>
+                @if($p->wilayahScopes->isNotEmpty())
+                    <small class="d-block text-secondary mt-1">{{ $p->wilayahScopes->map(fn($scope) => $scope->desaKelurahan?->nama_wilayah . ' · ' . ($scope->subSls ? 'Sub-SLS ' . $scope->subSls->nmsubsls : 'SLS ' . ($scope->sls?->nmsls ?? '')))->unique()->implode(', ') }}</small>
+                @endif
+            </td>
             <td>{{ $p->role }}</td>
             <td><span class="badge {{ $p->status_penugasan === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($p->status_penugasan) }}</span></td>
             <td class="text-center text-nowrap">

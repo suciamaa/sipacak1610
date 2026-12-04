@@ -41,9 +41,9 @@ class LpdPdfRenderer
 
     // ---- Tabel ----
     /** Batas kolom (x): No | Pukul | Uraian | Permasalahan | Pemecahan Masalah. */
-    private const COLS = [36.0, 56.82, 128.05, 358.13, 450.15, 560.18];
+    private const COLS = [36.0, 60.5, 128.2, 362.2, 460.8, 560.18];
     /** Sisi atas baris pertama = garis bawah baris indeks (1)-(5) pada template. */
-    private const TABLE_TOP = 193.25;
+    private const TABLE_TOP = 170.7;
     /** Batas bawah maksimum garis tabel / blok tanda tangan. */
     private const PAGE_BOTTOM = 805.89;
     private const LINE_W = 0.4;
@@ -57,13 +57,13 @@ class LpdPdfRenderer
     private const ISHOMA_TEXT_Y = 17.87;
 
     private const NO_X = 42.42;
-    private const TIME_CENTER_X = 94.72;
+    private const TIME_CENTER_X = 94.35;
     private const NARR_X = 133.25;
-    private const NARR_W = 220.1;
-    private const PROB_X = 363.33;
-    private const PROB_W = 81.6;
-    private const SOL_X = 455.35;
-    private const SOL_W = 99.6;
+    private const NARR_W = 221.0;
+    private const PROB_X = 367.0;
+    private const PROB_W = 87.0;
+    private const SOL_X = 465.0;
+    private const SOL_W = 89.0;
 
     // ---- Tanda tangan (di bawah tabel) ----
     private const SIGN_CENTER_X = 474.3;
@@ -131,11 +131,12 @@ class LpdPdfRenderer
         $this->pdf = $pdf;
 
         $pageCount = $pdf->setSourceFile($templatePath);
-        if ($pageCount < 2) {
-            throw new \RuntimeException('Template LPD harus berisi 2 halaman (laporan dan dokumentasi).');
+        if ($pageCount < 1) {
+            throw new \RuntimeException('Template LPD tidak memiliki halaman laporan.');
         }
         $this->tpl[1] = $pdf->importPage(1);
-        $this->tpl[2] = $pdf->importPage(2);
+        // Halaman kedua pada template resmi dapat kosong; dokumentasi digambar dinamis.
+        $this->tpl[2] = $pageCount >= 2 ? $pdf->importPage(2) : null;
 
         foreach ($items as $item) {
             $this->renderItem($item['assignment'], $item['progress'], $item['lpdTimeline'] ?? []);
@@ -458,6 +459,7 @@ class LpdPdfRenderer
 
         if ($photos === []) {
             $this->page(2);
+            $this->documentationHeading();
             $this->centered('Belum terdapat foto dokumentasi pada progress tanggal ini.', self::PAGE_W / 2, 110.0);
 
             return;
@@ -466,6 +468,7 @@ class LpdPdfRenderer
         $number = 0;
         foreach (array_chunk($photos, self::PHOTO_PER_PAGE) as $pagePhotos) {
             $this->page(2);
+            $this->documentationHeading();
             foreach ($pagePhotos as $slot => $photo) {
                 $number++;
                 $x = self::PHOTO_COL_X[$slot % 2];
@@ -478,6 +481,14 @@ class LpdPdfRenderer
                 $this->text($x + 12.3, $captionY + 12.02, '(' . $dateText . ')');
             }
         }
+    }
+
+    private function documentationHeading(): void
+    {
+        $this->pdf->SetFont(self::FONT, 'B', 12);
+        $this->centered('DOKUMENTASI PELAKSANAAN', self::PAGE_W / 2, 58.0);
+        $this->pdf->SetLineWidth(0.5);
+        $this->pdf->Line(36.0, 68.0, 560.0, 68.0);
     }
 
     private function photoSlot(float $x, float $y, string $path): void
@@ -614,7 +625,9 @@ class LpdPdfRenderer
     private function page(int $templateNumber): void
     {
         $this->pdf->AddPage('P', [self::PAGE_W, self::PAGE_H]);
-        $this->pdf->useTemplate($this->tpl[$templateNumber], 0, 0, self::PAGE_W, self::PAGE_H);
+        if (!empty($this->tpl[$templateNumber])) {
+            $this->pdf->useTemplate($this->tpl[$templateNumber], 0, 0, self::PAGE_W, self::PAGE_H);
+        }
         $this->pdf->SetTextColor(0, 0, 0);
     }
 

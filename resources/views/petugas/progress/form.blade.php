@@ -25,7 +25,7 @@
     $activities = [
         ['key' => 'perjalanan', 'title' => 'Perjalanan'],
         ['key' => 'koordinasi', 'title' => 'Koordinasi Penguasa Wilayah (Camat/Kades/Lurah/Ketua SLS)'],
-        ['key' => 'kegiatan', 'title' => 'Jenis Kegiatan (Listing/Pendataan/Pengawasan/Supervisi)'],
+        ['key' => 'kegiatan', 'title' => 'Jenis Kegiatan (Pemutakhiran/Pendataan/Pengawasan/Supervisi)'],
     ];
 @endphp
 
@@ -78,6 +78,8 @@
                     $areaLabel = old("details.$i.sls", $d['sls'] ?? '');
                     $activityItems = old("details.$i.kegiatan_items", $d['kegiatan_rincian'] ?? [['jam_mulai' => $time($d['kegiatan_jam_mulai'] ?? null), 'jam_selesai' => $time($d['kegiatan_jam_selesai'] ?? null), 'uraian' => $d['kegiatan_uraian'] ?? '']]);
                     if (!is_array($activityItems) || !$activityItems) $activityItems = [['jam_mulai' => '00:00', 'jam_selesai' => '00:00', 'uraian' => '']];
+                    $coordinationItems = old("details.$i.koordinasi_items", $d['koordinasi_rincian'] ?? [['jam_mulai' => $time($d['koordinasi_jam_mulai'] ?? null), 'jam_selesai' => $time($d['koordinasi_jam_selesai'] ?? null), 'pihak' => !empty($d['koordinasi_uraian']) ? 'Penguasa wilayah' : '', 'uraian' => $d['koordinasi_uraian'] ?? '']]);
+                    if (!is_array($coordinationItems) || !$coordinationItems) $coordinationItems = [['jam_mulai' => '', 'jam_selesai' => '', 'pihak' => '', 'uraian' => '']];
                     $savedOutput = $d['output_rincian'] ?? [];
                     if (is_string($savedOutput)) $savedOutput = json_decode($savedOutput, true) ?: [];
                     if (!$savedOutput) {
@@ -162,21 +164,39 @@
                                                                 <div class="pf-field"><label>Jam Selesai</label><input type="time" class="form-control" data-t="kegiatan-end" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][jam_selesai]" value="{{ $item['jam_selesai'] ?? '00:00' }}" required></div>
                                                             </div>
                                                             <p class="pf-error pf-time-warning" data-time-warning hidden role="alert"></p>
-                                                            <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" maxlength="2000" placeholder="Jenis aktivitas, lokasi pelaksanaan, dan proses kegiatan di lapangan." name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian]" required>{{ $item['uraian'] ?? '' }}</textarea>
+                                                            <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" minlength="150" maxlength="2000" placeholder="Jenis aktivitas, lokasi pelaksanaan, dan proses kegiatan di lapangan." name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian]" required>{{ $item['uraian'] ?? '' }}</textarea>
                                                                 <p class="pf-activity-help">Jelaskan jenis aktivitas yang dilakukan, lokasi pelaksanaan, dan proses kegiatan di lapangan.</p></div>
                                                         </div>
                                                     @endforeach
                                                 </div>
                                                 <button type="button" class="pf-btn-outline pf-add-kegiatan" data-add-kegiatan><i class="bi bi-plus-lg"></i> Tambah Kegiatan</button>
                                             @else
-                                                <p class="pf-error pf-time-warning" data-time-warning hidden role="alert"></p>
-                                                <div class="pf-grid pf-grid-act">
-                                                    <div class="pf-field"><label>Jam Mulai</label><input type="time" class="form-control" data-t="{{ $key }}-start" name="details[{{ $i }}][{{ $key }}_jam_mulai]" value="{{ old("details.$i.{$key}_jam_mulai", $time($d["{$key}_jam_mulai"] ?? null)) }}" @if($key !== 'koordinasi') required @endif></div>
-                                                    <div class="pf-field"><label>Jam Selesai</label><input type="time" class="form-control" data-t="{{ $key }}-end" name="details[{{ $i }}][{{ $key }}_jam_selesai]" value="{{ old("details.$i.{$key}_jam_selesai", $time($d["{$key}_jam_selesai"] ?? null)) }}" @if($key !== 'koordinasi') required @endif></div>
-                                                </div>
-                                                <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" maxlength="2000" placeholder="{{ $key === 'perjalanan' ? 'Rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan.' : 'Pihak yang ditemui, tujuan koordinasi, dan hasil atau kesepakatan.' }}" name="details[{{ $i }}][{{ $key }}_uraian]" @if($key === 'perjalanan') data-locked-prefix="{{ $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ' }}" @endif @if($key !== 'koordinasi') required @endif>{{ $key === 'perjalanan' ? (session()->hasOldInput('details') ? old("details.$i.perjalanan_uraian", $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ') : ($progress->exists ? ($d['perjalanan_uraian'] ?? ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ')) : ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan '))) : old("details.$i.{$key}_uraian", $d["{$key}_uraian"] ?? '') }}</textarea>
-                                                    @if($key === 'perjalanan')<p class="pf-activity-help">Jelaskan rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan.</p>@elseif($key === 'koordinasi')<p class="pf-activity-help">Tuliskan pihak yang ditemui, tujuan koordinasi, serta hasil atau kesepakatan yang diperoleh. Bagian ini boleh dikosongkan.</p>@endif</div>
-                                            @endif
+                                                @if($key === 'koordinasi')
+                                                    <p class="pf-hint">Tambahkan satu isian untuk setiap penguasa wilayah yang ditemui. Misalnya Camat, Kepala Desa/Lurah, atau Ketua SLS.</p>
+                                                    <div class="pf-kegiatan-items" data-koordinasi-items>
+                                                        @foreach($coordinationItems as $coordIndex => $coord)
+                                                            <div class="pf-kegiatan-item" data-koordinasi-item>
+                                                                <div class="pf-kegiatan-item-head"><strong data-koordinasi-number>Koordinasi {{ $loop->iteration }}</strong><button type="button" class="pf-icon-btn pf-icon-danger" data-remove-koordinasi @if($loop->first) hidden @endif aria-label="Hapus koordinasi"><i class="bi bi-trash3-fill"></i></button></div>
+                                                                <div class="pf-grid pf-grid-act">
+                                                                    <div class="pf-field"><label>Jam Mulai</label><input type="time" class="form-control" data-t="koordinasi-start" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][jam_mulai]" value="{{ $coord['jam_mulai'] ?? '' }}"></div>
+                                                                    <div class="pf-field"><label>Jam Selesai</label><input type="time" class="form-control" data-t="koordinasi-end" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][jam_selesai]" value="{{ $coord['jam_selesai'] ?? '' }}"></div>
+                                                                </div>
+                                                                <p class="pf-error pf-time-warning" data-time-warning hidden role="alert"></p>
+                                                                <div class="pf-field"><label>Penguasa Wilayah yang Ditemui</label><input type="text" class="form-control" maxlength="150" placeholder="Contoh: Kepala Desa Betung I" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][pihak]" value="{{ $coord['pihak'] ?? '' }}"></div>
+                                                                <div class="pf-field pf-activity-description"><label>Uraian Koordinasi</label><textarea class="form-control" rows="2" maxlength="2000" minlength="150" placeholder="Tujuan koordinasi, informasi yang disampaikan, dan hasil atau kesepakatan." name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][uraian]">{{ $coord['uraian'] ?? '' }}</textarea><p class="pf-activity-help">Jika diisi, nama pihak, waktu, dan uraian minimal 150 karakter wajib dilengkapi.</p></div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                    <button type="button" class="pf-btn-outline" data-add-koordinasi><i class="bi bi-plus-lg"></i> Tambah Penguasa Wilayah</button>
+                                                @else
+                                                    <p class="pf-error pf-time-warning" data-time-warning hidden role="alert"></p>
+                                                    <div class="pf-grid pf-grid-act">
+                                                        <div class="pf-field"><label>Jam Mulai</label><input type="time" class="form-control" data-t="perjalanan-start" name="details[{{ $i }}][perjalanan_jam_mulai]" value="{{ old("details.$i.perjalanan_jam_mulai", $time($d['perjalanan_jam_mulai'] ?? null)) }}" required></div>
+                                                        <div class="pf-field"><label>Jam Selesai</label><input type="time" class="form-control" data-t="perjalanan-end" name="details[{{ $i }}][perjalanan_jam_selesai]" value="{{ old("details.$i.perjalanan_jam_selesai", $time($d['perjalanan_jam_selesai'] ?? null)) }}" required></div>
+                                                    </div>
+                                                    <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" maxlength="2000" minlength="150" placeholder="Rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan." name="details[{{ $i }}][perjalanan_uraian]" data-locked-prefix="{{ $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ' }}" required>{{ session()->hasOldInput('details') ? old("details.$i.perjalanan_uraian", $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ') : ($progress->exists ? ($d['perjalanan_uraian'] ?? ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ')) : ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ')) }}</textarea><p class="pf-activity-help">Jelaskan rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan.</p></div>
+                                                @endif
+                                                                                        @endif
                                         </div>
                                     </li>
                                 @endforeach
@@ -185,7 +205,7 @@
                                     <div class="pf-step-body">
                                         <h3>Output Kegiatan</h3>
                                         @php
-                                            $outputOptions = $role === 'PPL' ? ['listing' => ['Listing', 'SLS/BS'], 'pendataan' => ['Pendataan', 'Responden']] : ['pendampingan' => ['Pendampingan Pendataan Responden', 'SLS/BS'], 'pemeriksaan' => ['Pemeriksaan Dokumen', 'Responden']];
+                                            $outputOptions = $role === 'PPL' ? ['listing' => ['Pemutakhiran', 'SLS/BS'], 'pendataan' => ['Pendataan', 'Responden']] : ['pendampingan' => ['Pendampingan Pendataan Responden', 'SLS/BS'], 'pemeriksaan' => ['Pemeriksaan Dokumen', 'Responden']];
                                         @endphp
                                         <div class="pf-output-options" data-output-options>
                                             @foreach($outputOptions as $outputKey => [$outputLabel, $unitLabel])
@@ -221,8 +241,8 @@
     2) Kendala Signal
     3) Pemahaman konsep definisi
     4) Kendala Aplikasi</p>
-                    <textarea class="form-control pf-issue-textarea" rows="4" minlength="100" maxlength="5000" name="permasalahan" placeholder="Tuliskan permasalahan yang dihadapi hari ini (minimal 100 karakter)." data-counter required>{{ $permasalahanValue }}</textarea>
-                    <p class="pf-counter" data-counter-for>0 / 100 karakter minimum</p>
+                    <textarea class="form-control pf-issue-textarea" rows="4" minlength="150" maxlength="5000" name="permasalahan" placeholder="Tuliskan permasalahan yang dihadapi hari ini (minimal 150 karakter)." data-counter required>{{ $permasalahanValue }}</textarea>
+                    <p class="pf-counter" data-counter-for>0 / 150 karakter minimum</p>
                 </div>
             </section>
 
@@ -231,8 +251,8 @@
                 <div class="pf-issue-body">
                     <h2 class="pf-h2-title">Solusi Penyelesaian Masalah</h2>
                     <p class="pf-hint">Uraikan langkah yang dilakukan untuk mengatasi permasalahan dalam 1 hari</p>
-                    <textarea class="form-control pf-issue-textarea" rows="4" minlength="100" maxlength="5000" name="solusi" placeholder="Tuliskan langkah penyelesaian masalah (minimal 100 karakter)." data-counter required>{{ $solusiValue }}</textarea>
-                    <p class="pf-counter" data-counter-for>0 / 100 karakter minimum</p>
+                    <textarea class="form-control pf-issue-textarea" rows="4" minlength="150" maxlength="5000" name="solusi" placeholder="Tuliskan langkah penyelesaian masalah (minimal 150 karakter)." data-counter required>{{ $solusiValue }}</textarea>
+                    <p class="pf-counter" data-counter-for>0 / 150 karakter minimum</p>
                 </div>
             </section>
 
@@ -525,30 +545,74 @@
         refreshTitle(row);
     }
 
-    /* ---------- jam kegiatan: selesai tidak boleh lebih awal daripada mulai ---------- */
+    /* ---------- validasi rentang waktu: tidak boleh saling bertabrakan dalam satu detail wilayah ---------- */
     function bindTimes(row) {
-        const pairs = [];
-        ['perjalanan', 'koordinasi'].forEach(key => {
-            const start = row.querySelector(`[data-t="${key}-start"]`), end = row.querySelector(`[data-t="${key}-end"]`);
-            if (start && end) pairs.push([start, end]);
-        });
-        row.querySelectorAll('[data-kegiatan-item]').forEach(item => {
-            const start = item.querySelector('[data-t="kegiatan-start"]'), end = item.querySelector('[data-t="kegiatan-end"]');
-            if (start && end) pairs.push([start, end]);
-        });
-        pairs.forEach(([start, end]) => {
-            if (start.dataset.timeBound) return;
-            start.dataset.timeBound = end.dataset.timeBound = '1';
-            const check = () => {
-                let message = '';
-                if (start.value && end.value && end.value < start.value) message = 'Jam selesai tidak boleh lebih awal daripada jam mulai.';
-                else if (start.value && end.value && start.value < '13:00' && end.value > '12:00') message = 'Kegiatan tidak boleh berlangsung pada waktu istirahat pukul 12.00–13.00. Silakan ubah jam kegiatan.';
-                start.setCustomValidity(message); end.setCustomValidity(message);
-                const warning = start.closest('[data-kegiatan-item]')?.querySelector('[data-time-warning]') || start.closest('.pf-step-body')?.querySelector('[data-time-warning]');
-                if (warning) { warning.textContent = message; warning.hidden = !message; }
+        const collectIntervals = () => {
+            const intervals = [];
+            const add = (container, selectorStart, selectorEnd, label) => {
+                const start = container.querySelector(selectorStart);
+                const end = container.querySelector(selectorEnd);
+                if (!start || !end) return;
+                intervals.push({ start, end, label, warning: container.querySelector('[data-time-warning]') || null });
             };
-            start.addEventListener('input', check); end.addEventListener('input', check); check();
+            add(row, '[data-t="perjalanan-start"]', '[data-t="perjalanan-end"]', 'Perjalanan');
+            row.querySelectorAll('[data-koordinasi-item]').forEach((item, index) =>
+                add(item, '[data-t="koordinasi-start"]', '[data-t="koordinasi-end"]', `Koordinasi ${index + 1}`));
+            row.querySelectorAll('[data-kegiatan-item]').forEach((item, index) =>
+                add(item, '[data-t="kegiatan-start"]', '[data-t="kegiatan-end"]', `Kegiatan ${index + 1}`));
+            return intervals;
+        };
+
+        const intervals = collectIntervals();
+        intervals.forEach(interval => {
+            interval.start.dataset.timeBound = '1';
+            interval.end.dataset.timeBound = '1';
+            if (!interval.start.dataset.overlapBound) {
+                interval.start.dataset.overlapBound = interval.end.dataset.overlapBound = '1';
+                interval.start.addEventListener('input', validate);
+                interval.end.addEventListener('input', validate);
+                interval.start.addEventListener('change', validate);
+                interval.end.addEventListener('change', validate);
+            }
         });
+
+        function validate() {
+            const current = collectIntervals();
+            const active = current.filter(item => item.start.value && item.end.value && item.end.value > item.start.value);
+            const messages = new Map();
+            current.forEach(item => {
+                item.start.setCustomValidity('');
+                item.end.setCustomValidity('');
+                if (item.warning) { item.warning.textContent = ''; item.warning.hidden = true; }
+                if (item.start.value && item.end.value && item.end.value < item.start.value) {
+                    const message = `Jam selesai ${item.label} tidak boleh lebih awal daripada jam mulai.`;
+                    item.start.setCustomValidity(message); item.end.setCustomValidity(message);
+                    messages.set(item, message);
+                } else if (item.start.value && item.end.value && item.start.value < '13:00' && item.end.value > '12:00') {
+                    const message = `${item.label} tidak boleh berlangsung pada waktu istirahat pukul 12.00–13.00.`;
+                    item.start.setCustomValidity(message); item.end.setCustomValidity(message);
+                    messages.set(item, message);
+                }
+            });
+
+            for (let i = 0; i < active.length; i++) {
+                for (let j = i + 1; j < active.length; j++) {
+                    const a = active[i], b = active[j];
+                    if (a.start.value < b.end.value && a.end.value > b.start.value) {
+                        const messageA = `Waktu ${a.label} bertabrakan dengan ${b.label} (${b.start.value}–${b.end.value}). Pilih jam yang berbeda.`;
+                        const messageB = `Waktu ${b.label} bertabrakan dengan ${a.label} (${a.start.value}–${a.end.value}). Pilih jam yang berbeda.`;
+                        a.start.setCustomValidity(messageA); a.end.setCustomValidity(messageA);
+                        b.start.setCustomValidity(messageB); b.end.setCustomValidity(messageB);
+                        messages.set(a, messageA); messages.set(b, messageB);
+                    }
+                }
+            }
+            messages.forEach((message, item) => {
+                if (item.warning) { item.warning.textContent = message; item.warning.hidden = false; }
+            });
+        }
+
+        validate();
     }
 
     /* ---------- item jenis kegiatan yang dapat ditambah ---------- */
@@ -597,9 +661,9 @@
         card.querySelector('[data-add-kegiatan]')?.addEventListener('click', () => {
             const clone = list.querySelector('[data-kegiatan-item]').cloneNode(true);
             clone.querySelectorAll('input,textarea').forEach(el => {
-                el.value = el.type === 'time' ? '00:00' : '';
+                el.value = '';
                 el.setCustomValidity('');
-                if (el.dataset) delete el.dataset.timeBound;
+                if (el.dataset) { delete el.dataset.timeBound; delete el.dataset.overlapBound; }
             });
             clone.querySelector('[data-remove-kegiatan]').hidden = false;
             list.appendChild(clone); sync(); bindTimes(card);
@@ -607,6 +671,36 @@
         });
         sync();
     }
+    function bindCoordinationItems(card) {
+        const list = card.querySelector('[data-koordinasi-items]');
+        if (!list || list.dataset.bound) return;
+        list.dataset.bound = '1';
+        const sync = () => {
+            const items = [...list.querySelectorAll(':scope > [data-koordinasi-item]')];
+            items.forEach((item, idx) => {
+                item.querySelector('[data-koordinasi-number]').textContent = `Koordinasi ${idx + 1}`;
+                item.querySelector('[data-remove-koordinasi]').hidden = items.length === 1;
+                item.querySelectorAll('[name]').forEach(el => {
+                    const match = el.name.match(/^details\[(\d+)\]\[koordinasi_items\]\[\d+\]\[([^\]]+)\]$/);
+                    if (match) el.name = `details[${match[1]}][koordinasi_items][${idx}][${match[2]}]`;
+                });
+            });
+        };
+        list.addEventListener('click', e => {
+            const remove = e.target.closest('[data-remove-koordinasi]');
+            if (!remove || list.children.length <= 1) return;
+            remove.closest('[data-koordinasi-item]').remove(); sync();
+        });
+        card.querySelector('[data-add-koordinasi]')?.addEventListener('click', () => {
+            const clone = list.querySelector('[data-koordinasi-item]').cloneNode(true);
+            clone.querySelectorAll('input,textarea').forEach(el => { el.value = ''; el.setCustomValidity(''); if (el.dataset) { delete el.dataset.timeBound; delete el.dataset.overlapBound; } });
+            clone.querySelector('[data-remove-koordinasi]').hidden = false;
+            list.appendChild(clone); sync(); bindTimes(card);
+            clone.scrollIntoView({behavior:'smooth',block:'center'});
+        });
+        sync();
+    }
+
     function bindOutputOptions(card) {
         const wrap = card.querySelector('[data-output-options]'); if (!wrap || wrap.dataset.bound) return;
         wrap.dataset.bound = '1';
@@ -868,7 +962,10 @@
         let y = canvas.height - pad - blockHeight + fontSize;
         lines.forEach(line => {
             ctx.font = `${line.bold ? 700 : 500} ${fontSize}px Arial, sans-serif`;
-            ctx.fillStyle = line.bold ? '#ffd23f' : '#ffffff';
+            ctx.fillStyle = '#FFEB3B';
+            ctx.lineWidth = Math.max(1.5, fontSize * 0.10);
+            ctx.strokeStyle = 'rgba(0,0,0,.92)';
+            ctx.strokeText(line.text, canvas.width - pad, y);
             ctx.fillText(line.text, canvas.width - pad, y);
             y += lineHeight;
         });
@@ -1124,6 +1221,7 @@
         bindCard(row);
         bindTimes(row);
         bindActivityItems(row);
+        bindCoordinationItems(row);
         bindOutputOptions(row);
         initRegion(row);
     }
@@ -1137,7 +1235,7 @@
         const clone = first.cloneNode(true);
         const index = nextIndex++;
         clone.dataset.index = index;
-        clone.querySelectorAll('[data-time-bound]').forEach(element => { delete element.dataset.timeBound; });
+        clone.querySelectorAll('[data-time-bound], [data-overlap-bound]').forEach(element => { delete element.dataset.timeBound; delete element.dataset.overlapBound; });
         clone.querySelectorAll('[data-kegiatan-items], [data-output-options]').forEach(element => { delete element.dataset.bound; });
         clone.querySelectorAll('input, select, textarea').forEach(element => {
             if (element.name) element.name = element.name.replace(/details\[\d+\]/, `details[${index}]`);
@@ -1178,8 +1276,8 @@
         if (!out) return;
         const update = () => {
             const n = area.value.trim().length;
-            out.textContent = n >= 100 ? `${n} karakter` : `${n} / 100 karakter minimum`;
-            out.classList.toggle('is-ok', n >= 100);
+            out.textContent = n >= 150 ? `${n} karakter` : `${n} / 150 karakter minimum`;
+            out.classList.toggle('is-ok', n >= 150);
         };
         area.addEventListener('input', update); update();
     });

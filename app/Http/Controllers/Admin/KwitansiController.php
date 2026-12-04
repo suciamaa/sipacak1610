@@ -20,8 +20,8 @@ class KwitansiController extends Controller
     {
         abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true), 404);
         $subId=request('sub_kegiatan_id'); if($subId){$kegiatan->subKegiatan()->findOrFail($subId);}
-        $admin = $kegiatan->administrasiKwitansi()->when($subId,fn($q)=>$q->where('sub_kegiatan_id',$subId))->with('rows.penugasan.petugas')->first();
-        $rows = $kegiatan->penugasan()->when($subId,fn($q)=>$q->where('sub_kegiatan_id',$subId))->with([
+        $admin = $kegiatan->administrasiKwitansi()->where('sub_kegiatan_id', $subId)->with('rows.penugasan.petugas')->first();
+        $rows = $kegiatan->penugasan()->where('sub_kegiatan_id', $subId)->with([
             'petugas.user', 'kecamatan', 'progress.details.desaKelurahan', 'kwitansi',
         ])->get()->flatMap(fn ($assignment) => $assignment->progress
             ->filter(fn ($progress) => $progress->tanggal->betweenIncluded($kegiatan->tanggal_mulai, $kegiatan->tanggal_selesai))
@@ -41,11 +41,14 @@ class KwitansiController extends Controller
         return view('admin.kwitansi.index', compact('kegiatan', 'admin', 'rows', 'subId'));
     }
 
-    public function template(Kegiatan $kegiatan)
+    public function template(Request $request, Kegiatan $kegiatan)
     {
         abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true), 404);
+        $subId = $request->query('sub_kegiatan_id');
+        if ($subId !== null && $subId !== '') $kegiatan->subKegiatan()->findOrFail($subId);
+        $subId = ($subId !== null && $subId !== '') ? (int) $subId : null;
         return Excel::download(
-            new KwitansiTemplateExport($kegiatan),
+            new KwitansiTemplateExport($kegiatan, $subId),
             'Template_Kwitansi_' . str($kegiatan->nama_kegiatan)->slug() . '.xlsx'
         );
     }
@@ -53,7 +56,14 @@ class KwitansiController extends Controller
     public function import(Request $request, Kegiatan $kegiatan, DocumentService $documentService, KwitansiWilayahService $wilayahService)
     {
         abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true), 404);
-        $subId=$request->input('sub_kegiatan_id'); if($subId){$kegiatan->subKegiatan()->findOrFail($subId);}
+        $subId = $request->input('sub_kegiatan_id');
+        if ($subId !== null && $subId !== '') {
+            $request->validate(['sub_kegiatan_id' => 'required|integer']);
+            $kegiatan->subKegiatan()->findOrFail($subId);
+            $subId = (int) $subId;
+        } else {
+            $subId = null;
+        }
 
         $validated = $request->validate([
             'nama_bendahara_pengeluaran' => 'required|string|max:150',
@@ -126,7 +136,7 @@ class KwitansiController extends Controller
                 continue;
             }
 
-            $assignments = $kegiatan->penugasan()->when($subId,fn($q)=>$q->where('sub_kegiatan_id',$subId))
+            $assignments = $kegiatan->penugasan()->where('sub_kegiatan_id', $subId)
                 ->whereHas('petugas', fn ($query) => $query->whereRaw('LOWER(TRIM(nama_lengkap)) = ?', [mb_strtolower($name)]))
                 ->with(['petugas', 'kecamatan', 'progress.details.desaKelurahan'])
                 ->get();
@@ -285,30 +295,16 @@ class KwitansiController extends Controller
 
     public function generate(Kegiatan $kegiatan, $progress, DocumentService $service)
     {
-        $assignment = $kegiatan->penugasan()->with('petugas', 'progress')->findOrFail(request('penugasan_id'));
-        $subId = request('sub_kegiatan_id');
-        if ($subId) {
-            $kegiatan->subKegiatan()->findOrFail($subId);
-            abort_unless((int) $assignment->sub_kegiatan_id === (int) $subId, 404);
+        $assignment = $kegiatan->penugasan()->with('progress')->findOrFail(request('penugasan_id'));
+        $requestedSubId = request('sub_kegiatan_id');
+        if ($requestedSubId !== null && $requestedSubId !== '') {
+            abort_unless((int) $assignment->sub_kegiatan_id === (int) $requestedSubId, 404);
         }
-
         $day = $assignment->progress->firstWhere('id', (int) $progress);
         abort_unless($day, 404);
-
         $document = $service->kwitansi($assignment, $day);
-        $disk = Storage::disk('local');
-        abort_unless($document->file_pdf && $disk->exists($document->file_pdf), 404, 'File PDF kwitansi tidak ditemukan di penyimpanan. Periksa izin tulis storage/app/private.');
-
-        $filename = DocumentFilename::make(
-            'kwitansi',
-            $kegiatan->nama_kegiatan,
-            $assignment->petugas->nama_lengkap,
-            $day->tanggal
-        );
-
-        return $disk->download($document->file_pdf, $filename, [
-            'Content-Type' => 'application/pdf',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        $assignment->loadMissing('petugas', 'kegiatan');
+        abort_unless(Storage::disk('local')->exists($document->file_pdf), 404, 'File PDF kwitansi belum tersedia di storage. Silakan generate ulang.');
+        return Storage::disk('local')->download($document->file_pdf, DocumentFilename::make('kwitansi', $kegiatan->nama_kegiatan, $assignment->petugas->nama_lengkap, $day->tanggal));
     }
 }
