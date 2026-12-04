@@ -25,22 +25,14 @@ class MasterWilayahSlsSeeder extends Seeder
         $districts = json_decode(file_get_contents(database_path('data/wilayah_ogan_ilir.json')), true);
         $legacySls = json_decode(file_get_contents(database_path('data/desa_sls.json')), true) ?: [];
         $legacySub = json_decode(file_get_contents(database_path('data/sub_sls.json')), true) ?: [];
-        $districtsWithSlsReference = [
-            'Indralaya', 'Indralaya Selatan', 'Indralaya Utara', 'Lubuk Keliat',
-            'Muara Kuang', 'Payaraman', 'Pemulutan', 'Rambang Kuang',
-            'Sungai Pinang', 'Tanjung Batu', 'Tanjung Raja',
-        ];
-
         foreach ($districts as $districtName => $groups) {
             $kecamatan = Kecamatan::firstOrCreate(['nama_kecamatan' => $districtName]);
             $slsDistrict = [];
             foreach ($legacySls as $name => $villages) {
-                if (!in_array($districtName, $districtsWithSlsReference, true)) break;
                 if ($this->key($name) === $this->key($districtName)) { $slsDistrict = $villages; break; }
             }
             $subDistrict = [];
             foreach ($legacySub as $name => $villages) {
-                if (!in_array($districtName, $districtsWithSlsReference, true)) break;
                 if ($this->key($name) === $this->key($districtName)) { $subDistrict = $villages; break; }
             }
 

@@ -32,19 +32,18 @@ class PenugasanController extends Controller {
    'staff_assignments.*.petugas_id'=>'required|distinct|exists:petugas,id',
    'staff_assignments.*.kecamatan_id'=>'required|exists:kecamatan,id',
    'staff_assignments.*.role'=>['required',Rule::in($roles)],
-   'staff_assignments.*.wilayah_ids'=>'required|array|min:1',
-   'staff_assignments.*.wilayah_ids.*'=>'required|string|max:40',
+   'staff_assignments.*.wilayah_id'=>'required|string|max:40',
   ],[
    'staff_assignments.required'=>'Pilih minimal satu petugas untuk ditugaskan.',
    'staff_assignments.*.kecamatan_id.required'=>'Pilih kecamatan untuk setiap petugas yang dicentang.',
    'staff_assignments.*.role.required'=>'Pilih role untuk setiap petugas yang dicentang.',
-   'staff_assignments.*.wilayah_ids.required'=>'Pilih minimal satu SLS/Sub-SLS untuk setiap petugas.',
+   'staff_assignments.*.wilayah_id.required'=>'Pilih SLS/Sub-SLS untuk setiap petugas yang dicentang.',
   ]);
   $created=0;$duplicates=0;
   DB::transaction(function()use($data,$kegiatan,$r,$subId,&$created,&$duplicates){
    foreach($data['staff_assignments'] as $row){
     $scopeRows=[];
-    foreach($row['wilayah_ids'] as $token){
+    foreach([$row['wilayah_id']] as $token){
      if(!preg_match('/^(sls|sub)-(\d+)$/',$token,$m)){throw \Illuminate\Validation\ValidationException::withMessages(['staff_assignments'=>'Pilihan SLS/Sub-SLS tidak valid.']);}
      if($m[1]==='sls'){
       $sls=MasterSls::with('desaKelurahan')->findOrFail((int)$m[2]);

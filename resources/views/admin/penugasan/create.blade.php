@@ -18,7 +18,7 @@
   <td><select class="form-select form-select-sm staff-field role-field" disabled><option value="">Pilih role</option>@foreach($kegiatan->roles as $role)<option value="{{ $role->role }}">{{ $role->role }}</option>@endforeach</select></td>
   <td><select class="form-select form-select-sm staff-field district-field" disabled><option value="">Pilih kecamatan</option>@foreach($kecamatan as $k)<option value="{{ $k->id }}">{{ $k->nama_kecamatan }}</option>@endforeach</select></td>
   <td><select class="form-select form-select-sm staff-field village-field" disabled><option value="">Pilih desa</option></select></td>
-  <td><select class="form-select form-select-sm staff-field sls-field" multiple size="3" disabled aria-label="Pilih satu atau beberapa SLS/Sub-SLS"></select><small class="field-hint">Bisa pilih lebih dari satu (Ctrl atau Cmd).</small></td>
+  <td><select class="form-select form-select-sm staff-field sls-field" disabled aria-label="Pilih SLS atau Sub-SLS"><option value="">Pilih SLS / Sub-SLS</option></select></td>
  </tr>
  @empty<tr><td colspan="6" class="text-center text-secondary py-4">Belum ada akun petugas yang tersedia.</td></tr>@endforelse
  </tbody></table></div>
@@ -43,19 +43,19 @@
   const enable=row.querySelector('.staff-enable');enable.dataset.petugas=@json($petugas->pluck('id')->values())[index];
   const role=row.querySelector('.role-field'),district=row.querySelector('.district-field'),village=row.querySelector('.village-field'),sls=row.querySelector('.sls-field');
   const id=document.createElement('input');id.type='hidden';id.className='petugas-id';id.name=`staff_assignments[${index}][petugas_id]`;id.value=enable.dataset.petugas;id.disabled=true;row.appendChild(id);
-  role.name=`staff_assignments[${index}][role]`;district.name=`staff_assignments[${index}][kecamatan_id]`;sls.name=`staff_assignments[${index}][wilayah_ids][]`;
+  role.name=`staff_assignments[${index}][role]`;district.name=`staff_assignments[${index}][kecamatan_id]`;sls.name=`staff_assignments[${index}][wilayah_id]`;
   enable.addEventListener('change',()=>{fieldsToggle();updateTotal();});
   function fieldsToggle(){role.disabled=!enable.checked;district.disabled=!enable.checked;village.disabled=!enable.checked||!district.value;sls.disabled=!enable.checked||!village.value;id.disabled=!enable.checked;row.classList.toggle('is-enabled',enable.checked);}
   district.addEventListener('change',()=>{village.innerHTML='<option value="">Pilih desa</option>';sls.innerHTML='';village.disabled=!enable.checked||!district.value;villages.filter(v=>String(v.kecamatan_id)===district.value).forEach(v=>village.add(new Option(v.label,v.id)));});
-  village.addEventListener('change',()=>{sls.innerHTML='';const item=villages.find(v=>String(v.id)===village.value);(item?.sls||[]).forEach(opt=>sls.add(new Option(opt.label,opt.value)));sls.disabled=!enable.checked||!village.value;});
+  village.addEventListener('change',()=>{sls.innerHTML='<option value="">Pilih SLS / Sub-SLS</option>';const item=villages.find(v=>String(v.id)===village.value);(item?.sls||[]).forEach(opt=>sls.add(new Option(opt.label,opt.value)));sls.disabled=!enable.checked||!village.value;sls.required=!!(enable.checked&&village.value);});
  });
  document.getElementById('staff-filter').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();rows.forEach(r=>r.hidden=!r.dataset.search.includes(q));});
  document.getElementById('select-visible').addEventListener('click',()=>{rows.filter(r=>!r.hidden).forEach(r=>{r.querySelector('.staff-enable').checked=true;r.querySelector('.role-field').disabled=false;r.querySelector('.district-field').disabled=false;r.querySelector('.village-field').disabled=!r.querySelector('.district-field').value;r.querySelector('.sls-field').disabled=!r.querySelector('.village-field').value;r.querySelector('.petugas-id').disabled=false;r.classList.add('is-enabled');});updateTotal();});
- document.getElementById('clear-selection').addEventListener('click',()=>{rows.forEach(r=>{r.querySelector('.staff-enable').checked=false;r.querySelector('.petugas-id').disabled=true;r.querySelectorAll('.staff-field').forEach(f=>{f.disabled=true;f.value='';});r.querySelector('.village-field').innerHTML='<option value="">Pilih desa</option>';r.querySelector('.sls-field').innerHTML='';r.classList.remove('is-enabled');});updateTotal();});
+ document.getElementById('clear-selection').addEventListener('click',()=>{rows.forEach(r=>{r.querySelector('.staff-enable').checked=false;r.querySelector('.petugas-id').disabled=true;r.querySelectorAll('.staff-field').forEach(f=>{f.disabled=true;f.value='';});r.querySelector('.village-field').innerHTML='<option value="">Pilih desa</option>';r.querySelector('.sls-field').innerHTML='<option value="">Pilih SLS / Sub-SLS</option>';r.classList.remove('is-enabled');});updateTotal();});
  document.getElementById('assignment-form').addEventListener('submit',e=>{
   const selected=rows.filter(r=>r.querySelector('.staff-enable').checked);let invalid=false;
-  selected.forEach(r=>{const role=r.querySelector('.role-field'),district=r.querySelector('.district-field'),village=r.querySelector('.village-field'),sls=r.querySelector('.sls-field');[role,district,village,sls].forEach(f=>f.required=true);if(!role.value||!district.value||!village.value||!sls.selectedOptions.length)invalid=true;});
-  if(!selected.length||invalid){e.preventDefault();alert(!selected.length?'Pilih minimal satu petugas terlebih dahulu.':'Lengkapi role, kecamatan, desa, dan minimal satu SLS/Sub-SLS untuk setiap petugas yang dipilih.');}
+  selected.forEach(r=>{const role=r.querySelector('.role-field'),district=r.querySelector('.district-field'),village=r.querySelector('.village-field'),sls=r.querySelector('.sls-field');[role,district,village,sls].forEach(f=>f.required=true);if(!role.value||!district.value||!village.value||!sls.value)invalid=true;});
+  if(!selected.length||invalid){e.preventDefault();alert(!selected.length?'Pilih minimal satu petugas terlebih dahulu.':'Lengkapi role, kecamatan, desa, dan pilihan SLS/Sub-SLS untuk setiap petugas yang dipilih.');}
  });
  updateTotal();
 })();
