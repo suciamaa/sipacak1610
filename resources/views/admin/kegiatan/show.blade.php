@@ -86,7 +86,7 @@
 .kd-sub-table-wrap tbody td{padding:1rem 1.1rem;border-color:#f0ede8}
 .kd-sub-row-actions{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;flex-wrap:nowrap;white-space:nowrap}
 .kd-sub-row-actions .btn{min-height:38px;border-radius:9px;padding:.45rem .75rem;font-weight:600}
-.kd-sub-row-actions form{margin:0}
+.kd-sub-row-actions form{margin:0}.kd-subsection .modal-content{border-radius:16px}.kd-subsection .modal-header,.kd-subsection .modal-footer{padding:1rem 1.25rem}.kd-subsection .modal-body{padding:1.25rem}.kd-subsection .modal .form-control,.kd-subsection .modal .form-select{min-height:44px;border-radius:9px}
 .kd-manage-sub-btn{background:#c65b08;border-color:#c65b08}.kd-manage-sub-btn:hover{background:#a94d05;border-color:#a94d05}
 @media(max-width:767.98px){.kd-subsection{padding:1rem!important}.kd-sub-row-actions{justify-content:flex-start;flex-wrap:wrap;white-space:normal}.kd-sub-table-wrap .table{min-width:700px}}
 </style>
@@ -111,14 +111,14 @@
             <td><span class="badge {{ $sub->status === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($sub->status) }}</span></td>
             <td class="text-end">
                 <div class="kd-sub-row-actions">
-                    <a class="btn btn-sm btn-primary kd-manage-sub-btn" href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $sub]) }}"><i class="bi bi-grid me-1"></i>Kelola Sub Kegiatan</a>
+                    <a class="btn btn-sm btn-primary kd-manage-sub-btn" href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $sub]) }}"><i class="bi bi-grid me-1"></i>Kelola</a>
+                    <button class="btn btn-sm btn-outline-primary text-nowrap" type="button" data-bs-toggle="modal" data-bs-target="#editSubKegiatan{{ $sub->id }}"><i class="bi bi-pencil-square me-1"></i>Edit</button>
                     <form method="POST" action="{{ route('admin.kegiatan.sub-kegiatan.update', [$kegiatan, $sub]) }}" class="m-0">
                         @csrf @method('PUT')
                         <input type="hidden" name="nama_sub_kegiatan" value="{{ $sub->nama_sub_kegiatan }}">
-                        <input type="hidden" name="kode_sub_kegiatan" value="{{ $sub->kode_sub_kegiatan }}">
-                        <input type="hidden" name="status" value="{{ $sub->status === 'aktif' ? 'nonaktif' : 'aktif' }}">
                         <input type="hidden" name="tanggal_mulai" value="{{ $sub->tanggal_mulai?->format('Y-m-d') }}">
                         <input type="hidden" name="tanggal_selesai" value="{{ $sub->tanggal_selesai?->format('Y-m-d') }}">
+                        <input type="hidden" name="status" value="{{ $sub->status === 'aktif' ? 'nonaktif' : 'aktif' }}">
                         <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit"><i class="bi bi-power me-1"></i>{{ $sub->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                     </form>
                     <form method="POST" action="{{ route('admin.kegiatan.sub-kegiatan.destroy', [$kegiatan, $sub]) }}" class="m-0" onsubmit="return confirm('Hapus sub kegiatan ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" @disabled($sub->penugasan()->exists()) title="{{ $sub->penugasan()->exists() ? 'Hapus penugasan terlebih dahulu.' : 'Hapus sub kegiatan' }}"><i class="bi bi-trash3 me-1"></i>Hapus</button></form>
@@ -127,5 +127,29 @@
         </tr>
     @empty<tr><td colspan="4" class="text-center text-secondary py-3">Belum ada sub kegiatan.</td></tr>@endforelse
     </tbody></table></div>
+    @foreach($kegiatan->subKegiatan as $sub)
+        <div class="modal fade" id="editSubKegiatan{{ $sub->id }}" tabindex="-1" aria-labelledby="editSubKegiatanLabel{{ $sub->id }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <form method="POST" action="{{ route('admin.kegiatan.sub-kegiatan.update', [$kegiatan, $sub]) }}">
+                        @csrf @method('PUT')
+                        <div class="modal-header">
+                            <div><h5 class="modal-title fw-bold" id="editSubKegiatanLabel{{ $sub->id }}">Edit Sub Kegiatan</h5><small class="text-secondary">Perbarui nama, periode, atau status.</small></div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3"><label class="form-label fw-semibold" for="edit_nama_sub_{{ $sub->id }}">Nama Sub Kegiatan</label><input id="edit_nama_sub_{{ $sub->id }}" class="form-control" name="nama_sub_kegiatan" value="{{ $sub->nama_sub_kegiatan }}" maxlength="150" required></div>
+                            <div class="row g-3">
+                                <div class="col-6"><label class="form-label fw-semibold" for="edit_mulai_sub_{{ $sub->id }}">Tanggal Mulai</label><input id="edit_mulai_sub_{{ $sub->id }}" type="date" class="form-control" name="tanggal_mulai" value="{{ $sub->tanggal_mulai?->format('Y-m-d') }}"></div>
+                                <div class="col-6"><label class="form-label fw-semibold" for="edit_selesai_sub_{{ $sub->id }}">Tanggal Selesai</label><input id="edit_selesai_sub_{{ $sub->id }}" type="date" class="form-control" name="tanggal_selesai" value="{{ $sub->tanggal_selesai?->format('Y-m-d') }}"></div>
+                                <div class="col-12"><label class="form-label fw-semibold" for="edit_status_sub_{{ $sub->id }}">Status</label><select id="edit_status_sub_{{ $sub->id }}" class="form-select" name="status" required><option value="aktif" @selected($sub->status === 'aktif')>Aktif</option><option value="nonaktif" @selected($sub->status === 'nonaktif')>Nonaktif</option></select></div>
+                            </div>
+                        </div>
+                        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Simpan Perubahan</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endforeach
 </section>
 @endsection
