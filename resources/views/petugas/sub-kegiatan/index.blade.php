@@ -52,15 +52,28 @@
                             </div>
                         </div>
 
-                        <div class="petugas-sub-card__footer">
-                            <span class="petugas-sub-card__availability {{ $canWrite ? 'is-writable' : 'is-readonly' }}">
-                                <i class="bi {{ $canWrite ? 'bi-check-circle' : 'bi-eye' }}"></i>
-                                {{ $canWrite ? ($isActive ? 'Dapat menginput progress' : 'Di luar periode berjalan') : 'Mode lihat saja — nonaktif' }}
-                            </span>
-                            <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }} petugas-sub-card__action" href="{{ route('petugas.progress.index', $assignment) }}">
-                                <i class="bi bi-diagram-3 me-2"></i>Akses Sub Kegiatan
-                            </a>
-                        </div>
+                        @if($assignment->wilayahScopes->isNotEmpty())
+                            <div class="petugas-sls-list">
+                                <div class="fw-bold mb-2">Daftar {{ ($kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS Penugasan' }}</div>
+                                @foreach($assignment->wilayahScopes->unique(fn ($item) => $item->desa_kelurahan_id . ':' . ($item->blok_sensus ?? $item->sls_id) . ':' . $item->sub_sls_id) as $scope)
+                                    <div class="petugas-sls-row">
+                                        <div class="petugas-sls-info">
+                                            <span class="petugas-sub-card__label">{{ $scope->desaKelurahan?->jenis_wilayah === 'kelurahan' ? 'Kelurahan' : 'Desa' }}</span>
+                                            <strong>{{ $scope->desaKelurahan?->nama_wilayah ?? 'Wilayah belum tersedia' }}</strong>
+                                            <span class="text-secondary small">{{ $scope->blok_sensus ? 'Blok Sensus ' . $scope->blok_sensus : ($scope->sls?->nmsls ?? 'SLS belum tersedia') }}</span>
+                                        </div>
+                                        <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }} petugas-sub-card__action" href="{{ route('petugas.progress.index', ['penugasan' => $assignment->id, 'scope_id' => $scope->id]) }}">
+                                            <i class="bi bi-pencil-square me-2"></i>{{ $canWrite ? 'Input Progress' : 'Lihat Progress' }}
+                                        </a>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="petugas-sub-card__footer">
+                                <span class="petugas-sub-card__availability {{ $canWrite ? 'is-writable' : 'is-readonly' }}"><i class="bi {{ $canWrite ? 'bi-check-circle' : 'bi-eye' }}"></i>{{ $canWrite ? ($isActive ? 'Dapat menginput progress' : 'Di luar periode berjalan') : 'Mode lihat saja — nonaktif' }}</span>
+                                <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }} petugas-sub-card__action" href="{{ route('petugas.progress.index', $assignment) }}"><i class="bi bi-diagram-3 me-2"></i>Akses Sub Kegiatan</a>
+                            </div>
+                        @endif
                     </div>
                 </article>
             </div>
@@ -82,6 +95,11 @@
 .petugas-sub-page .petugas-sub-card__availability.is-writable{color:#25865a}
 .petugas-sub-page .petugas-sub-card__availability.is-readonly{color:#78838e}
 .petugas-sub-page .petugas-sub-card__action{flex:0 0 auto;padding:.6rem 1rem;border-radius:9px;font-weight:650}
+.petugas-sub-page .petugas-sls-list{border-top:1px solid #edf0f2;padding-top:1rem;display:grid;gap:.75rem}
+.petugas-sub-page .petugas-sls-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border:1px solid #e8edf1;border-radius:12px;background:#fbfcfd}
+.petugas-sub-page .petugas-sls-info{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.petugas-sub-page .petugas-sls-info strong{overflow-wrap:anywhere}
+@media(max-width:575.98px){.petugas-sub-page .petugas-sls-row{align-items:stretch;flex-direction:column}.petugas-sub-page .petugas-sls-row .petugas-sub-card__action{width:100%}}
 @media(max-width:767.98px){.petugas-sub-page .petugas-sub-card__details{grid-template-columns:repeat(2,minmax(0,1fr))}.petugas-sub-page .petugas-sub-card__detail:last-child{grid-column:1/-1}}
 @media(max-width:575.98px){.petugas-sub-page .petugas-sub-card__header{margin-bottom:1rem}.petugas-sub-page .petugas-sub-card__details{grid-template-columns:1fr;gap:.6rem}.petugas-sub-page .petugas-sub-card__detail:last-child{grid-column:auto}.petugas-sub-page .petugas-sub-card__footer{align-items:stretch;flex-direction:column}.petugas-sub-page .petugas-sub-card__action{width:100%}}
 </style>

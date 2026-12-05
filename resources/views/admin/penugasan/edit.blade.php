@@ -63,3 +63,18 @@
     </form>
 </div>
 @endsection
+@push('styles')
+<style>
+@media(max-width:767.98px){
+ .page-heading{margin-bottom:16px!important}
+ .card.p-3{padding:14px!important;border-radius:14px}
+ .card form .row{--bs-gutter-y: .85rem}
+ .card form .form-label{font-size:.82rem;font-weight:650;margin-bottom:6px}
+ .card form .form-control,.card form .form-select{min-height:44px;width:100%;font-size:16px}
+ .card form hr{margin:16px 0}
+ .card form > .d-flex{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+ .card form > .d-flex .btn{min-height:44px;white-space:normal}
+}
+@media(max-width:390px){.card form > .d-flex{grid-template-columns:1fr}}
+</style>
+@endpush

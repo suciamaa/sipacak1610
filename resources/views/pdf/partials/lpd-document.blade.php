@@ -123,7 +123,21 @@
                                     if (($photoDetail->jenis_data_wilayah ?? 'sls') === 'blok_sensus') {
                                         $photoSls = 'Blok Sensus ' . mb_strtoupper(trim((string) ($photoDetail->blok_sensus ?: $photoDetail->sls)));
                                     }
-                                    $photoCaption = trim($photoSls . ' - ' . mb_strtoupper($photoDetail->desa), ' -');
+                                    $partyLabels = [
+                                        'kepala_desa' => 'Kepala Desa/Lurah',
+                                        'ketua_sls' => 'Ketua SLS/RT',
+                                        'responden' => 'Responden',
+                                    ];
+                                    $partyCaption = $partyLabels[$photo->kategori_dokumentasi ?? ''] ?? 'Dokumentasi';
+                                    $photoDesaKecamatan = mb_strtoupper(trim((string) $photoDetail->desa))
+                                        . ' - KECAMATAN '
+                                        . mb_strtoupper(trim((string) $assignment->kecamatan->nama_kecamatan));
+
+                                    // Dokumentasi Kepala Desa/Lurah tidak menampilkan SLS.
+                                    // Dokumentasi Ketua SLS/RT dan Responden tetap menampilkan SLS/Blok Sensus.
+                                    $photoCaption = ($photo->kategori_dokumentasi ?? '') === 'kepala_desa'
+                                        ? $partyCaption . ' - ' . $photoDesaKecamatan
+                                        : $partyCaption . ' - ' . $photoSls . ' - ' . $photoDesaKecamatan;
                                 @endphp
                                 <td class="photo-cell">
                                     <table class="photo-frame">

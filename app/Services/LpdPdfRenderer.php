@@ -135,8 +135,17 @@ class LpdPdfRenderer
             throw new \RuntimeException('Template LPD tidak memiliki halaman laporan.');
         }
         $this->tpl[1] = $pdf->importPage(1);
-        // Halaman kedua pada template resmi dapat kosong; dokumentasi digambar dinamis.
-        $this->tpl[2] = $pageCount >= 2 ? $pdf->importPage(2) : null;
+
+        // Halaman dokumentasi memakai template khusus terbaru (bar judul abu-abu).
+        // Template laporan halaman pertama tetap memakai lpd_template.pdf.
+        $documentationTemplatePath = base_path('templates/lpd_documentation_template.pdf');
+        if (is_file($documentationTemplatePath)) {
+            $pdf->setSourceFile($documentationTemplatePath);
+            $this->tpl[2] = $pdf->importPage(1);
+        } else {
+            // Fallback kompatibilitas jika aset template dokumentasi belum terpasang.
+            $this->tpl[2] = $pageCount >= 2 ? $pdf->importPage(2) : null;
+        }
 
         foreach ($items as $item) {
             $this->renderItem($item['assignment'], $item['progress'], $item['lpdTimeline'] ?? []);
@@ -450,9 +459,11 @@ class LpdPdfRenderer
         $photos = [];
         foreach ($progress->details as $detail) {
             foreach ($detail->dokumentasi as $photo) {
+                $captions = self::photoCaption($photo, $detail, $this->identity['district'] ?? '');
                 $photos[] = [
                     'path' => storage_path('app/private/' . $photo->file_path),
-                    'caption' => self::photoCaption($detail),
+                    'who' => $captions['who'],
+                    'location' => $captions['location'],
                 ];
             }
         }
@@ -476,19 +487,22 @@ class LpdPdfRenderer
                 $this->photoSlot($x, $y, $photo['path']);
 
                 $captionY = $y + self::PHOTO_FRAME_H + self::CAPTION_DY;
-                $this->text($x + 0.3, $captionY, $number . '.', 'B', null, 9.6);
-                $this->text($x + 12.3, $captionY, $photo['caption'], '', self::PHOTO_FRAME_W - 13.0);
-                $this->text($x + 12.3, $captionY + 12.02, '(' . $dateText . ')');
+                $captionX = $x + 1.0;
+                $captionW = self::PHOTO_FRAME_W - 2.0;
+
+                // Tiga baris caption per foto: pihak yang didokumentasikan,
+                // SLS - Desa - Kecamatan, dan tanggal pelaksanaan.
+                $this->text($captionX, $captionY, $photo['who'], 'B', $captionW, 8.6);
+                $this->text($captionX, $captionY + 11.0, $photo['location'], '', $captionW, 8.2);
+                $this->text($captionX, $captionY + 22.0, 'Tanggal: ' . $dateText, '', $captionW, 8.2);
             }
         }
     }
 
     private function documentationHeading(): void
     {
-        $this->pdf->SetFont(self::FONT, 'B', 12);
-        $this->centered('DOKUMENTASI PELAKSANAAN', self::PAGE_W / 2, 58.0);
-        $this->pdf->SetLineWidth(0.5);
-        $this->pdf->Line(36.0, 68.0, 560.0, 68.0);
+        // Judul dan bidang abu-abu sudah tercetak pada template dokumentasi.
+        // Tidak perlu menggambar judul/garis kedua kalinya.
     }
 
     private function photoSlot(float $x, float $y, string $path): void
@@ -602,8 +616,17 @@ class LpdPdfRenderer
         return ['data' => $raw, 'w' => $w, 'h' => $h];
     }
 
-    private static function photoCaption($detail): string
+    private static function photoCaption($photo, $detail, string $assignmentDistrict = ''): array
     {
+        $categoryLabels = [
+            'kepala_desa' => 'Dokumentasi bersama Kepala Desa/Lurah',
+            'ketua_sls' => 'Dokumentasi bersama Ketua SLS/RT',
+            'responden' => 'Dokumentasi bersama Responden',
+        ];
+
+        $category = (string) ($photo->kategori_dokumentasi ?? '');
+        $who = $categoryLabels[$category] ?? 'Dokumentasi Pelaksanaan';
+
         $sls = mb_strtoupper(trim((string) ($detail->masterSls?->nmsls ?? '')));
         if ($sls === '') {
             $sls = mb_strtoupper(trim((string) $detail->sls));
@@ -615,7 +638,17 @@ class LpdPdfRenderer
             $sls = 'Blok Sensus ' . mb_strtoupper(trim((string) ($detail->blok_sensus ?: $detail->sls)));
         }
 
-        return trim($sls . ' - ' . mb_strtoupper((string) $detail->desa), ' -');
+        $village = trim((string) ($detail->desa ?: $detail->desaKelurahan?->nama_wilayah ?: $photo->desa ?: ''));
+        $district = trim((string) ($detail->desaKelurahan?->kecamatan?->nama_kecamatan ?: $assignmentDistrict ?: $photo->kecamatan ?: ''));
+        $locationParts = [];
+        if ($category !== 'kepala_desa' && $sls !== '') {
+            $locationParts[] = $sls;
+        }
+        if ($village !== '') $locationParts[] = mb_strtoupper($village);
+        if ($district !== '') $locationParts[] = mb_strtoupper($district);
+        $location = implode(' - ', $locationParts);
+
+        return ['who' => $who, 'location' => $location !== '' ? $location : 'Wilayah belum tersedia'];
     }
 
     // ------------------------------------------------------------------------------------------------

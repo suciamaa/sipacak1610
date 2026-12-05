@@ -236,25 +236,65 @@ class LpdContentBuilder
             return "Dari kegiatan {$activityName}, dihasilkan output " . implode(' dan ', $parts) . '.';
         }
 
-        $count = $detail->jumlah_responden_diawasi;
-        if ($count === null && is_array($detail->output_rincian)) {
-            $count = $detail->output_rincian['pendampingan'] ?? null;
+        $outputs = is_array($detail->output_rincian) ? $detail->output_rincian : [];
+        $legacyText = trim((string) ($detail->output_uraian ?? ''));
+
+        // PML dan Supervisor memiliki dua output dengan satuan berbeda.
+        // Hanya tampilkan jenis output yang benar-benar dipilih/disimpan.
+        $hasStructuredOutputs = $outputs !== [];
+        $hasPendampingan = $hasStructuredOutputs
+            ? array_key_exists('pendampingan', $outputs)
+            : ($detail->jumlah_responden_diawasi !== null
+                || preg_match('/pendampingan(?:\\s+pendataan\\s+responden)?\\s*:/iu', $legacyText) === 1);
+        $hasPemeriksaan = $hasStructuredOutputs
+            ? array_key_exists('pemeriksaan', $outputs)
+            : ($detail->jumlah_dokumen_diperiksa !== null
+                || preg_match('/pemeriksaan\\s+dokumen\\s*:/iu', $legacyText) === 1);
+
+        $parts = [];
+        if ($hasPendampingan) {
+            $count = array_key_exists('pendampingan', $outputs)
+                ? (int) $outputs['pendampingan']
+                : (preg_match('/pendampingan(?:\\s+pendataan\\s+responden)?\\s*:\\s*(\\d+)/iu', $legacyText, $m) === 1
+                    ? (int) $m[1]
+                    : (int) $detail->jumlah_responden_diawasi);
+            $unit = ($detail->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'BS' : 'SLS';
+            $parts[] = "jumlah {$unit} yang didampingi dalam pendataan responden sebanyak {$count}";
         }
-        if ($count === null) {
+
+        if ($hasPemeriksaan) {
+            $count = array_key_exists('pemeriksaan', $outputs)
+                ? (int) $outputs['pemeriksaan']
+                : (preg_match('/pemeriksaan\\s+dokumen\\s*:\\s*(\\d+)/iu', $legacyText, $m) === 1
+                    ? (int) $m[1]
+                    : (int) $detail->jumlah_dokumen_diperiksa);
+            $parts[] = "jumlah responden yang dokumennya diperiksa sebanyak {$count}";
+        }
+
+        if ($parts === []) {
             return '';
         }
-        return "Dari kegiatan {$activityName}, dihasilkan output jumlah responden yang diawasi sebanyak " . (int) $count . '.';
+
+        return "Dari kegiatan {$activityName}, dihasilkan output " . implode(' dan ', $parts) . '.';
+
     }
 
     /** Mengambil jumlah dari format output lama untuk kompatibilitas data historis. */
     private function legacyOutputCount(string $outputText, string $label): int
     {
-        $pattern = $label === 'pemutakhiran'
-            ? '/pemutakhiran\s*:\s*(\d+)/iu'
-            : '/pendataan\s*:\s*(\d+)/iu';
+        $patterns = [
+            'pemutakhiran' => '/pemutakhiran\\s*:\\s*(\\d+)/iu',
+            'pendataan' => '/pendataan\\s*:\\s*(\\d+)/iu',
+            'pendampingan' => '/pendampingan(?:\\s+pendataan\\s+responden)?\\s*:\\s*(\\d+)/iu',
+            'pemeriksaan' => '/pemeriksaan\\s+dokumen\\s*:\\s*(\\d+)/iu',
+        ];
+        $pattern = $patterns[$label] ?? null;
 
-        return preg_match($pattern, $outputText, $matches) === 1 ? (int) $matches[1] : 0;
+        return $pattern !== null && preg_match($pattern, $outputText, $matches) === 1
+            ? (int) $matches[1]
+            : 0;
     }
+
 
     private function appendEvent(array &$events, array $item, string $type, ?int $start, ?int $end, string $narrative): void
     {
@@ -415,14 +455,7 @@ class LpdContentBuilder
         string $activityName,
         string $location
     ): string {
-        if ($assignment->role === 'PPL') {
-            return $this->respondentOutput($detail, $assignment, $activityName);
-        }
-
-        $supervisedRespondents = (int) ($detail->jumlah_responden_diawasi ?? 0);
-        $checkedDocuments = (int) ($detail->jumlah_dokumen_diperiksa ?? 0);
-
-        return "Dari kegiatan {$activityName}, dihasilkan output jumlah responden yang diawasi sebanyak {$supervisedRespondents} dan dokumen yang diperiksa sebanyak {$checkedDocuments}.";
+        return $this->respondentOutput($detail, $assignment, $activityName);
     }
 
     private function hasDataActivity(DetailProgress $detail): bool

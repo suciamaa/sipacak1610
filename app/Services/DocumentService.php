@@ -4,7 +4,7 @@ use App\Models\{Penugasan,ProgressHarian,Lpd,Kwitansi,AdministrasiKwitansi};
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 class DocumentService {
- public const LPD_LAYOUT_VERSION = '20261203-v36';
+ public const LPD_LAYOUT_VERSION = '20261204-v37';
  public function lpd(Penugasan $assignment,ProgressHarian $progress):Lpd {
   $assignment->loadMissing('petugas.user','kegiatan','kecamatan');
   $progress->loadMissing(

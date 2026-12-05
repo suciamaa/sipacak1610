@@ -14,7 +14,7 @@ class SubKegiatanController extends Controller
         $role = trim((string) $request->query('role'));
         abort_if($role === '', 404);
 
-        $assignments = Penugasan::with(['subKegiatan', 'kecamatan', 'kegiatan'])
+        $assignments = Penugasan::with(['subKegiatan', 'kecamatan', 'kegiatan', 'wilayahScopes.desaKelurahan', 'wilayahScopes.sls'])
             ->where('kegiatan_id', $kegiatan->id)
             ->where('role', $role)
             ->whereNotNull('sub_kegiatan_id')

@@ -7,7 +7,7 @@ class Dokumentasi extends Model {
     protected $fillable=[
         'detail_progress_id','nama_file','file_path','mime_type','ukuran',
         'latitude','longitude','gps_accuracy','captured_at','captured_timezone',
-        'server_received_at','capture_source',
+        'server_received_at','capture_source','kategori_dokumentasi',
         'desa','kecamatan','kabupaten','provinsi','altitude','speed_kmh'
     ];
     protected function casts(): array {

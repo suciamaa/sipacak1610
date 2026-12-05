@@ -47,7 +47,7 @@
             <td>{{ $p->petugas->user->email }}</td>
             <td><strong>{{ $p->kecamatan->nama_kecamatan }}</strong>
                 @if($p->wilayahScopes->isNotEmpty())
-                    <small class="d-block text-secondary mt-1">{{ $p->wilayahScopes->map(fn($scope) => $scope->desaKelurahan?->nama_wilayah . ' · ' . ($scope->subSls ? 'Sub-SLS ' . $scope->subSls->nmsubsls : 'SLS ' . ($scope->sls?->nmsls ?? '')))->unique()->implode(', ') }}</small>
+                    <small class="d-block text-secondary mt-1">{{ $p->wilayahScopes->map(fn($scope) => $scope->desaKelurahan?->nama_wilayah . ' · ' . ($scope->blok_sensus ? 'Blok Sensus ' . $scope->blok_sensus : ($scope->subSls ? 'Sub-SLS ' . $scope->subSls->nmsubsls : 'SLS ' . ($scope->sls?->nmsls ?? ''))))->unique()->implode(', ') }}</small>
                 @endif
             </td>
             <td>{{ $p->role }}</td>

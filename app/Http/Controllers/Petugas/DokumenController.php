@@ -50,7 +50,7 @@ class DokumenController extends Controller
     {
         $this->own($penugasan);
         abort_unless(in_array($type, ['lpd', 'kwitansi'], true), 404);
-        $penugasan->loadMissing('kegiatan', 'kecamatan', 'petugas');
+        $penugasan->loadMissing('kegiatan', 'subKegiatan', 'kecamatan', 'petugas');
         abort_unless(
             $type === 'lpd'
                 ? in_array($penugasan->kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true)
@@ -69,13 +69,23 @@ class DokumenController extends Controller
             ->whereNotNull('file_pdf');
 
         if ($request->filled('tanggal')) {
+            // Periode penugasan Sub Kegiatan bersifat otoritatif jika relasinya tersedia.
+            // Jangan membatasi tanggal LPD sub kegiatan dengan periode Kegiatan Utama.
+            $tanggalMulai = $penugasan->subKegiatan?->tanggal_mulai
+                ?: $penugasan->kegiatan->tanggal_mulai;
+            $tanggalSelesai = $penugasan->subKegiatan?->tanggal_selesai
+                ?: $penugasan->kegiatan->tanggal_selesai;
+
             $date = $request->validate([
                 'tanggal' => [
                     'required',
                     'date',
-                    'after_or_equal:' . $penugasan->kegiatan->tanggal_mulai->format('Y-m-d'),
-                    'before_or_equal:' . $penugasan->kegiatan->tanggal_selesai->format('Y-m-d'),
+                    'after_or_equal:' . $tanggalMulai->format('Y-m-d'),
+                    'before_or_equal:' . $tanggalSelesai->format('Y-m-d'),
                 ],
+            ], [
+                'tanggal.after_or_equal' => 'Tanggal dokumen tidak boleh sebelum periode penugasan (' . $tanggalMulai->format('d-m-Y') . ').',
+                'tanggal.before_or_equal' => 'Tanggal dokumen tidak boleh melebihi periode penugasan (' . $tanggalSelesai->format('d-m-Y') . ').',
             ])['tanggal'];
             $document = $query->whereDate('tanggal', $date)->firstOrFail();
             abort_unless(Storage::disk('local')->exists($document->file_pdf), 404);
@@ -122,6 +132,7 @@ class DokumenController extends Controller
                 'details.permasalahan.master',
                 'details.masterSls',
                 'details.masterSubSls',
+                'details.desaKelurahan.kecamatan',
                 'uraian.master',
                 'permasalahan.master',
             ])

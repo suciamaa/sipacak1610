@@ -54,7 +54,7 @@
         <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Nama Petugas</th><th>Email</th><th>Kecamatan</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
         @forelse($assignments as $assignment)<tr><td class="fw-semibold">{{ $assignment->petugas->nama_lengkap }}</td><td>{{ $assignment->petugas->user->email ?? '—' }}</td><td><strong>{{ $assignment->kecamatan->nama_kecamatan }}</strong>
                     @if($assignment->wilayahScopes->isNotEmpty())
-                        <small class="d-block text-secondary mt-1">{{ $assignment->wilayahScopes->map(fn($scope) => $scope->desaKelurahan?->nama_wilayah . ' · ' . ($scope->subSls ? 'Sub-SLS ' . $scope->subSls->nmsubsls : 'SLS ' . ($scope->sls?->nmsls ?? '')))->unique()->implode(', ') }}</small>
+                        <small class="d-block text-secondary mt-1">{{ $assignment->wilayahScopes->map(fn($scope) => $scope->desaKelurahan?->nama_wilayah . ' · ' . ($scope->blok_sensus ? 'Blok Sensus ' . $scope->blok_sensus : ($scope->subSls ? 'Sub-SLS ' . $scope->subSls->nmsubsls : 'SLS ' . ($scope->sls?->nmsls ?? ''))))->unique()->implode(', ') }}</small>
                     @endif
                 </td><td>{{ $assignment->role }}</td><td><span class="badge {{ $assignment->status_penugasan === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($assignment->status_penugasan) }}</span></td><td><div class="d-inline-flex flex-wrap gap-1">
                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.penugasan.edit', $assignment) }}"><i class="bi bi-pencil me-1"></i>Edit</a>

@@ -7,6 +7,8 @@
 @section('content')
 @php
     $rows = old('details', $details->isNotEmpty() ? $details->toArray() : [[]]);
+    $scopeId = $scopeId ?? request()->integer('scope_id');
+    $fixedAssignedSls = isset($assignedScopes) && $assignedScopes->isNotEmpty() && in_array(($penugasan->kegiatan->jenis_data_wilayah ?? 'sls'), ['sls', 'blok_sensus'], true);
     $tglMulai = $penugasan->subKegiatan?->tanggal_mulai ?: $penugasan->kegiatan->tanggal_mulai;
     $tglSelesai = $penugasan->subKegiatan?->tanggal_selesai ?: $penugasan->kegiatan->tanggal_selesai;
     $hariIni = now()->toDateString();
@@ -22,6 +24,9 @@
 
     $time = fn ($value) => $value ? substr((string) $value, 0, 5) : '00:00';
     $role = $penugasan->role;
+    // Tentukan jenis wilayah pada scope utama view agar tetap tersedia
+    // meskipun daftar detail kosong atau form membuat baris baru.
+    $modeValue = $penugasan->kegiatan->jenis_data_wilayah ?? 'sls';
     $activities = [
         ['key' => 'perjalanan', 'title' => 'Perjalanan'],
         ['key' => 'koordinasi', 'title' => 'Koordinasi Penguasa Wilayah (Camat/Kades/Lurah/Ketua SLS)'],
@@ -47,8 +52,9 @@
     </header>
 
     <form id="progress-form" method="POST" enctype="multipart/form-data" novalidate
-          action="{{ $progress->exists ? route(request()->routeIs('admin.*') ? 'admin.progress.update' : 'petugas.progress.update', [$penugasan, $progress]) : route('petugas.progress.store', $penugasan) }}">
+          action="{{ $progress->exists ? route(request()->routeIs('admin.*') ? 'admin.progress.update' : 'petugas.progress.update', [$penugasan, $progress]) : route('petugas.progress.store', $penugasan) }}{{ $scopeId && !request()->routeIs('admin.*') ? '?scope_id='.$scopeId : '' }}">
         @csrf
+        @if($scopeId && !request()->routeIs('admin.*'))<input type="hidden" name="scope_id" value="{{ $scopeId }}">@endif
         @if($progress->exists) @method('PUT') @endif
 
         <div class="pf-panel">
@@ -65,6 +71,9 @@
             </section>
 
             <div class="pf-banner"><i class="bi bi-people-fill"></i><span>SLS / BS yang Dikunjungi</span></div>
+            @if($fixedAssignedSls)
+                <p class="pf-hint pf-assigned-hint">Desa/Kelurahan dan {{ $modeValue === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} sudah ditetapkan oleh Admin dan terisi otomatis.@if($modeValue === 'sls') Petugas hanya memilih Sub-SLS yang dikerjakan pada hari ini.@else Petugas tidak perlu memilih Blok Sensus lagi.@endif</p>
+            @endif
 
             <div id="details" class="pf-rows">
             @foreach($rows as $i => $d)
@@ -100,7 +109,7 @@
                             <span class="pf-title-text"><strong data-title>SLS {{ sprintf('%03d', $loop->iteration) }}</strong><em data-subtitle></em></span>
                         </button>
                         <div class="pf-card-actions">
-                            <button type="button" class="pf-icon-btn pf-icon-danger" data-remove aria-label="Hapus SLS/BS ini" title="Hapus SLS/BS ini"><i class="bi bi-trash3-fill"></i></button>
+                            <button type="button" class="pf-icon-btn pf-icon-danger" data-remove aria-label="Hapus SLS/BS ini" title="Hapus SLS/BS ini" @if($fixedAssignedSls) hidden @endif><i class="bi bi-trash3-fill"></i></button>
                             <button type="button" class="pf-icon-btn" data-collapse aria-label="Ciutkan atau buka" title="Ciutkan / buka"><i class="bi bi-chevron-up"></i></button>
                         </div>
                     </header>
@@ -126,11 +135,11 @@
                                 </div>
                                 <div class="pf-field">
                                     <label>Desa/Kelurahan</label>
-                                    <select class="form-select" data-f="village" data-selected-id="{{ $villageId }}" data-selected-name="{{ $villageName }}" required><option value="">Pilih Desa/Kelurahan</option></select>
+                                    <select class="form-select" data-f="village" data-selected-id="{{ $villageId }}" data-selected-name="{{ $villageName }}" required @if($fixedAssignedSls) disabled aria-readonly="true" @endif><option value="">Pilih Desa/Kelurahan</option></select>
                                 </div>
                                 <div class="pf-field">
                                     <label data-area-label>{{ $modeValue === 'sls' ? 'SLS' : 'Blok Sensus' }}</label>
-                                    <select class="form-select" data-f="area" required><option value="">Pilih {{ $modeValue === 'sls' ? 'SLS' : 'Blok Sensus' }}</option></select>
+                                    <select class="form-select" data-f="area" required @if($fixedAssignedSls) disabled aria-readonly="true" @endif><option value="">Pilih {{ $modeValue === 'sls' ? 'SLS' : 'Blok Sensus' }}</option></select>
                                 </div>
                                 @if($modeValue === 'sls')
                                 <div class="pf-field" data-sub-field>
@@ -228,9 +237,11 @@
             @endforeach
             </div>
 
+            @unless($fixedAssignedSls)
             <div class="pf-add">
                 <button type="button" class="pf-btn-outline" id="pf-add-detail"><i class="bi bi-plus-lg"></i>{{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'sls' ? 'Tambah SLS' : 'Tambah Blok Sensus' }}</button>
             </div>
+            @endunless
 
             <section class="pf-issue">
                 <span class="pf-round"><i class="bi bi-exclamation-lg"></i></span>
@@ -260,33 +271,62 @@
                 <span class="pf-round"><i class="bi bi-camera-fill"></i></span>
                 <div class="pf-issue-body">
                     <div class="documentation-section">
-                        <div class="documentation-head"><div><span class="eyebrow">DOKUMENTASI</span><h4>Dokumentasi Foto</h4><p>Upload galeri tetap tersedia. Foto kamera dapat dilengkapi GPS dan watermark otomatis. Maksimal 250 KB per foto.</p></div></div>
-                        <div class="documentation-list">
-                            @foreach($existingPhotos as $photo)
-                                <div class="documentation-row documentation-existing" data-existing>
-                                    <div class="documentation-preview"><img src="{{ route(request()->routeIs('admin.*') ? 'admin.monitoring.preview' : 'petugas.progress.documentation', request()->routeIs('admin.*') ? [$penugasan->kegiatan_id, $photo->id] : [$penugasan, $photo->id]) }}" alt="Dokumentasi tersimpan"></div>
-                                    <div class="documentation-file-area">
-                                        <span class="documentation-file-name">{{ $photo->nama_file }}</span>
-                                        @if($photo->latitude !== null && $photo->longitude !== null)
-                                            <small class="doc-gps-saved">GPS: {{ number_format((float)$photo->latitude, 6, '.', '') }}, {{ number_format((float)$photo->longitude, 6, '.', '') }} · Akurasi {{ $photo->gps_accuracy }} m</small>
-                                            @if($photo->desa || $photo->kecamatan || $photo->kabupaten || $photo->provinsi)
-                                                <small class="doc-gps-saved">{{ collect([$photo->desa, $photo->kecamatan ? 'Kec. '.$photo->kecamatan : null, $photo->kabupaten ? 'Kab. '.$photo->kabupaten : null, $photo->provinsi])->filter()->implode(', ') }}</small>
-                                            @endif
-                                            @if($photo->captured_at)
-                                                <small class="doc-gps-saved">Diambil: {{ $photo->captured_at->copy()->timezone($photo->captured_timezone ?: 'Asia/Jakarta')->format('d-m-Y H:i:s') }} WIB</small>
-                                            @endif
-                                            <a class="doc-map-link" href="https://www.google.com/maps?q={{ $photo->latitude }},{{ $photo->longitude }}" target="_blank" rel="noopener noreferrer">Lihat Lokasi</a>
-                                        @elseif($photo->capture_source === 'gallery')
-                                            <small class="doc-gps-saved">Foto galeri · tanpa metadata GPS</small>
-                                        @endif
-                                    </div>
-                                    <input type="checkbox" hidden name="hapus_dokumentasi[]" value="{{ $photo->id }}" @checked(in_array($photo->id, old('hapus_dokumentasi', [])))>
-                                    <button type="button" class="btn btn-small documentation-remove" data-remove-existing>{{ in_array($photo->id, old('hapus_dokumentasi', [])) ? 'Batal hapus' : 'Hapus' }}</button>
+                        <div class="documentation-head"><div><span class="eyebrow">DOKUMENTASI</span><h4>Dokumentasi Foto</h4><p>Lengkapi tiga jenis dokumentasi berikut. Foto kamera dapat dilengkapi GPS dan watermark otomatis. Maksimal 250 KB per foto.</p></div></div>
+                        @php
+                            $documentationGroups = [
+                                'kepala_desa' => ['title' => 'Dokumentasi bersama Kepala Desa/Lurah', 'minimum' => 1],
+                                'ketua_sls' => ['title' => 'Dokumentasi bersama Ketua SLS/RT', 'minimum' => 1],
+                                'responden' => ['title' => 'Dokumentasi bersama Responden', 'minimum' => 3],
+                            ];
+                        @endphp
+                        @foreach($documentationGroups as $category => $group)
+                            <div class="documentation-subsection" data-documentation-group="{{ $category }}">
+                                <div class="documentation-subsection-head">
+                                    <div><strong>{{ $group['title'] }}</strong><small>Minimal {{ $group['minimum'] }} foto · boleh ditambah</small></div>
+                                    <button type="button" class="btn btn-add-documentation" data-add-documentation="{{ $category }}">+ Tambah Foto</button>
                                 </div>
-                            @endforeach
-                        </div>
-                        <div class="new-documentation-list" data-new-documentation-list></div>
-                        <button type="button" class="btn btn-add-documentation" data-add-documentation>+ Tambah Foto</button>
+                                <div class="documentation-list">
+                                    @if($category === 'kepala_desa')
+                                        @foreach($existingPhotos->whereNull('kategori_dokumentasi') as $photo)
+                                            <div class="documentation-row documentation-existing" data-existing>
+                                                <div class="documentation-preview"><img src="{{ route(request()->routeIs('admin.*') ? 'admin.monitoring.preview' : 'petugas.progress.documentation', request()->routeIs('admin.*') ? [$penugasan->kegiatan_id, $photo->id] : [$penugasan, $photo->id]) }}" alt="Dokumentasi tersimpan"></div>
+                                                <div class="documentation-file-area">
+                                                    <span class="documentation-file-name">{{ $photo->nama_file }}</span>
+                                                    <label class="small">Kelompok dokumentasi</label>
+                                                    <select class="form-select form-select-sm" name="kategori_dokumentasi[{{ $photo->id }}]" required>
+                                                        <option value="">Pilih kelompok</option>
+                                                        @foreach($documentationGroups as $legacyKey => $legacyGroup)
+                                                            <option value="{{ $legacyKey }}" @selected(old('kategori_dokumentasi.'.$photo->id) === $legacyKey)>{{ $legacyGroup['title'] }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <input type="checkbox" hidden name="hapus_dokumentasi[]" value="{{ $photo->id }}" @checked(in_array($photo->id, old('hapus_dokumentasi', [])))>
+                                                <button type="button" class="btn btn-small documentation-remove" data-remove-existing>Hapus</button>
+                                            </div>
+                                        @endforeach
+                                    @endif
+                                    @foreach($existingPhotos->where('kategori_dokumentasi', $category) as $photo)
+                                        <div class="documentation-row documentation-existing" data-existing>
+                                            <div class="documentation-preview"><img src="{{ route(request()->routeIs('admin.*') ? 'admin.monitoring.preview' : 'petugas.progress.documentation', request()->routeIs('admin.*') ? [$penugasan->kegiatan_id, $photo->id] : [$penugasan, $photo->id]) }}" alt="Dokumentasi tersimpan"></div>
+                                            <div class="documentation-file-area">
+                                                <span class="documentation-file-name">{{ $photo->nama_file }}</span>
+                                                <input type="hidden" name="kategori_dokumentasi[{{ $photo->id }}]" value="{{ old('kategori_dokumentasi.'.$photo->id, $category) }}">
+                                                @if($photo->latitude !== null && $photo->longitude !== null)
+                                                    <small class="doc-gps-saved">GPS: {{ number_format((float)$photo->latitude, 6, '.', '') }}, {{ number_format((float)$photo->longitude, 6, '.', '') }} · Akurasi {{ $photo->gps_accuracy }} m</small>
+                                                    @if($photo->captured_at)<small class="doc-gps-saved">Diambil: {{ $photo->captured_at->copy()->timezone($photo->captured_timezone ?: 'Asia/Jakarta')->format('d-m-Y H:i:s') }} WIB</small>@endif
+                                                    <a class="doc-map-link" href="https://www.google.com/maps?q={{ $photo->latitude }},{{ $photo->longitude }}" target="_blank" rel="noopener noreferrer">Lihat Lokasi</a>
+                                                @elseif($photo->capture_source === 'gallery')
+                                                    <small class="doc-gps-saved">Foto galeri · tanpa metadata GPS</small>
+                                                @endif
+                                            </div>
+                                            <input type="checkbox" hidden name="hapus_dokumentasi[]" value="{{ $photo->id }}" @checked(in_array($photo->id, old('hapus_dokumentasi', [])))>
+                                            <button type="button" class="btn btn-small documentation-remove" data-remove-existing>{{ in_array($photo->id, old('hapus_dokumentasi', [])) ? 'Batal hapus' : 'Hapus' }}</button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <div class="new-documentation-list" data-new-documentation-list="{{ $category }}"></div>
+                            </div>
+                        @endforeach
                         <p class="pf-error" data-photo-msg aria-live="polite"></p>
                     </div>
                 </div>
@@ -365,9 +405,9 @@
     const MAX_PHOTOS = 10;
     const REGION_MODE = @json($penugasan->kegiatan->jenis_data_wilayah ?? 'sls');
     const MAX_BYTES = 250 * 1024;
-    const villageUrl = @json(route(request()->routeIs('admin.*') ? 'admin.progress.wilayah.desa' : 'petugas.progress.wilayah.desa', $penugasan));
+    const villageUrl = @json(route(request()->routeIs('admin.*') ? 'admin.progress.wilayah.desa' : 'petugas.progress.wilayah.desa', $penugasan)) + @json($scopeId && !request()->routeIs('admin.*') ? '?scope_id='.$scopeId : '');
     const blockUrl = @json(route(request()->routeIs('admin.*') ? 'admin.progress.wilayah.blok-sensus' : 'petugas.progress.wilayah.blok-sensus', $penugasan));
-    const slsUrlBase = @json(url('/petugas/penugasan/' . $penugasan->id . '/wilayah/desa'));
+    const slsUrlBase = @json(url('/petugas/penugasan/' . $penugasan->id . '/wilayah/desa')) + @json($scopeId && !request()->routeIs('admin.*') ? '?scope_id='.$scopeId : '');
     const slsCache = new Map();
     let villagesPromise = null;
     let nextIndex = Math.max(-1, ...[...details.querySelectorAll('[data-row]')].map(row => Number(row.dataset.index))) + 1;
@@ -405,7 +445,7 @@
     const loadSls = async villageId => {
         const key = String(villageId);
         if (!slsCache.has(key)) {
-            slsCache.set(key, fetchJson(`${slsUrlBase}/${encodeURIComponent(key)}/sls`).catch(error => { slsCache.delete(key); throw error; }));
+            slsCache.set(key, fetchJson(`${slsUrlBase.split('?')[0]}/${encodeURIComponent(key)}/sls${slsUrlBase.includes('?') ? '?' + slsUrlBase.split('?')[1] : ''}`).catch(error => { slsCache.delete(key); throw error; }));
         }
         return slsCache.get(key);
     };
@@ -720,8 +760,8 @@
     }
 
     /* ---------- dokumentasi foto: galeri atau kamera + GPS + watermark ---------- */
-    const docList = form.querySelector('[data-new-documentation-list]');
-    const docAdd = form.querySelector('[data-add-documentation]');
+    const docLists = [...form.querySelectorAll('[data-new-documentation-list]')];
+    const docAddButtons = [...form.querySelectorAll('[data-add-documentation]')];
     const photoMessage = form.querySelector('[data-photo-msg]');
     const MAX_GPS_ACCURACY = @json((float) config('sipacak.gps_max_accuracy', 50));
     const OFFICER_NAME = @json($penugasan->petugas->nama_lengkap ?? auth()->user()->name);
@@ -1021,8 +1061,10 @@
         }
     }
 
-    function addDocumentationRow() {
-        const current = docList.querySelectorAll('.new-documentation-row').length + form.querySelectorAll('.documentation-existing:not(.is-removed)').length;
+    function addDocumentationRow(category) {
+        const targetList = docLists.find(list => list.dataset.newDocumentationList === category);
+        if (!targetList) return;
+        const current = form.querySelectorAll('.new-documentation-row').length + form.querySelectorAll('.documentation-existing:not(.is-removed)').length;
         if (current >= MAX_PHOTOS) { showPhotoMessage(`Maksimal ${MAX_PHOTOS} foto dokumentasi.`); return; }
         const index = documentationIndex++;
         const row = document.createElement('div');
@@ -1037,7 +1079,7 @@
                 <div class="doc-photo-status" aria-live="polite">Pilih foto dari perangkat atau gunakan kamera.</div>
                 <div class="doc-photo-info" hidden></div>
                 <a class="doc-map-link" target="_blank" rel="noopener noreferrer" hidden>Lihat Lokasi</a>
-                <input type="hidden" name="dokumentasi_metadata[${index}]" value="">
+                <input type="hidden" name="dokumentasi_metadata[${index}]" value=""><input type="hidden" name="kategori_foto[${index}]" value="${category}">
             </div>
             <button type="button" class="btn btn-small documentation-remove">Hapus</button>`;
         const input = row.querySelector('.documentation-file');
@@ -1171,19 +1213,32 @@
             }
         });
         row.querySelector('.documentation-remove').addEventListener('click', () => { row.remove(); showPhotoMessage(''); });
-        docList.appendChild(row);
+        targetList.appendChild(row);
     }
-    docAdd?.addEventListener('click', addDocumentationRow);
-    if (docList && docList.children.length === 0 && !form.querySelector('.documentation-existing')) addDocumentationRow();
+    
+    docAddButtons.forEach(button => button.addEventListener('click', () => addDocumentationRow(button.dataset.addDocumentation)));
+    if (!form.querySelector('.documentation-existing')) {
+        addDocumentationRow('kepala_desa');
+        addDocumentationRow('ketua_sls');
+        addDocumentationRow('responden');
+        addDocumentationRow('responden');
+        addDocumentationRow('responden');
+    }
     form.querySelectorAll('.documentation-existing input[type=checkbox]').forEach(box => {
         const row = box.closest('.documentation-existing');
         const button = row.querySelector('[data-remove-existing]');
         row.classList.toggle('is-removed', box.checked);
+        row.querySelectorAll('select[name^="kategori_dokumentasi"]').forEach(field => field.disabled = box.checked);
         button.textContent = box.checked ? 'Batal hapus' : 'Hapus';
-        button.addEventListener('click', () => { box.checked = !box.checked; row.classList.toggle('is-removed', box.checked); button.textContent = box.checked ? 'Batal hapus' : 'Hapus'; });
+        button.addEventListener('click', () => {
+            box.checked = !box.checked;
+            row.classList.toggle('is-removed', box.checked);
+            row.querySelectorAll('select[name^="kategori_dokumentasi"]').forEach(field => field.disabled = box.checked);
+            button.textContent = box.checked ? 'Batal hapus' : 'Hapus';
+        });
     });
     const photoCount = () => form.querySelectorAll('.documentation-existing:not(.is-removed)').length
-        + [...docList.querySelectorAll('input[type=file]')].filter(input => input.files?.length).length;
+        + [...form.querySelectorAll('.new-documentation-row input[type=file]')].filter(input => input.files?.length).length;
     form.addEventListener('submit', event => {
         if (form.querySelector('.new-documentation-row.is-processing')) {
             event.preventDefault();

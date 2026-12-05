@@ -2,6 +2,8 @@
 @section('title','Progress Harian')
 @section('content')
 @php
+    $scope = $scope ?? null;
+    $scopeQuery = $scope ? ['scope_id' => $scope->id] : [];
     $tanggalMulaiUnduh = ($penugasan->subKegiatan?->tanggal_mulai ?: $penugasan->kegiatan->tanggal_mulai)->format('Y-m-d');
     $tanggalSelesaiUnduh = ($penugasan->subKegiatan?->tanggal_selesai ?: $penugasan->kegiatan->tanggal_selesai)->format('Y-m-d');
     $tanggalDefaultUnduh = now()->toDateString();
@@ -15,6 +17,7 @@
         </a>
         <span class="page-eyebrow d-block">RINGKASAN PENUGASAN</span>
         <h2 class="mb-1">{{ $penugasan->kegiatan->nama_kegiatan }}</h2>
+        @if($scope)<div class="fw-semibold text-dark mb-2">{{ $scope->desaKelurahan?->nama_wilayah }} · {{ $scope->blok_sensus ? 'Blok Sensus ' . $scope->blok_sensus : ($scope->sls?->nmsls ?? '') }}</div>@endif
         @if($penugasan->subKegiatan)
             <div class="fw-semibold text-primary mb-2"><i class="bi bi-diagram-3 me-1"></i>{{ $penugasan->subKegiatan->nama_sub_kegiatan }}</div>
         @endif
@@ -24,14 +27,30 @@
             <span><i class="bi bi-person-badge"></i>{{ $penugasan->role }}</span>
         </div>
     </div>
-    @if($canWrite)
-        <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create',$penugasan) }}">
+    @if($canWrite && $scope)
+        <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create', $penugasan) }}{{ $scope ? '?scope_id='.$scope->id : '' }}">
             <i class="bi bi-plus-lg me-1"></i>Input Progress Harian
         </a>
-    @else
+    @elseif(!$canWrite)
         <span class="badge text-bg-secondary p-2"><i class="bi bi-eye me-1"></i>Mode lihat saja — kegiatan nonaktif</span>
+    @else
+        <span class="text-secondary small">Pilih salah satu wilayah penugasan (SLS/Blok Sensus) untuk menginput progress.</span>
     @endif
 </div>
+
+@if(!$scope && isset($assignedScopes) && $assignedScopes->isNotEmpty())
+    <section class="card p-3 p-lg-4 mb-4 assigned-region-card">
+        <div class="mb-3"><h5 class="mb-1">Daftar {{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} Penugasan</h5><p class="text-secondary mb-0">Pilih satu wilayah untuk membuka form progress khusus wilayah tersebut.</p></div>
+        <div class="assigned-region-list">
+            @foreach($assignedScopes as $assignedScope)
+                <div class="assigned-region-item">
+                    <div><span class="small text-secondary">{{ $assignedScope->desaKelurahan?->jenis_wilayah === 'kelurahan' ? 'Kelurahan' : 'Desa' }}</span><strong>{{ $assignedScope->desaKelurahan?->nama_wilayah ?? 'Wilayah' }}</strong><span class="text-secondary small">{{ $assignedScope->blok_sensus ? 'Blok Sensus ' . $assignedScope->blok_sensus : ($assignedScope->sls?->nmsls ?? 'SLS') }}</span></div>
+                    <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ route('petugas.progress.index', ['penugasan' => $penugasan->id, 'scope_id' => $assignedScope->id]) }}"><i class="bi bi-{{ $canWrite ? 'plus-lg' : 'eye' }} me-1"></i>{{ $canWrite ? 'Input Progress' : 'Lihat Progress' }}</a>
+                </div>
+            @endforeach
+        </div>
+    </section>
+@endif
 
 <div class="card progress-history-card mb-4">
     <div class="progress-history-heading">
@@ -72,12 +91,12 @@
                         @if($detailIndex === 0)
                             <td class="text-center col-aksi" rowspan="{{ $rowCount }}">
                                 @if($canWrite)<div class="progress-row-actions">
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]) }}"><i class="bi bi-pencil-square me-1"></i>Edit</a>
-                                    <form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]).($scope ? '?scope_id='.$scope->id : '') }}"><i class="bi bi-pencil-square me-1"></i>Edit</a>
+                                    @unless($scope)<form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3 me-1"></i>Hapus</button>
-                                    </form>
+                                    </form>@endunless
                                 </div>@else<span class="text-secondary small">Lihat saja</span>@endif
                             </td>
                         @endif
@@ -90,8 +109,8 @@
                         <td class="text-center col-aksi">
                             @if($canWrite)
                                 <div class="progress-row-actions">
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]) }}">Edit</a>
-                                    <form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button></form>
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]).($scope ? '?scope_id='.$scope->id : '') }}">Edit</a>
+                                    @unless($scope)<form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button></form>@endunless
                                 </div>
                             @else
                                 <span class="text-secondary small">Lihat saja</span>
@@ -138,14 +157,14 @@
                         <div class="progress-day-detail is-empty">Belum ada detail lokasi.</div>
                     @endforelse
                     @if($canWrite)<div class="progress-day-dropdown-actions">
-                        <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]) }}">
+                        <a class="btn btn-sm btn-outline-primary" href="{{ route('petugas.progress.edit',[$penugasan,$p]).($scope ? '?scope_id='.$scope->id : '') }}">
                             <i class="bi bi-pencil-square me-1"></i>Edit
                         </a>
-                        <form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">
+                        @unless($scope)<form class="m-0" method="POST" action="{{ route('petugas.progress.destroy',[$penugasan,$p]) }}" onsubmit="return confirm('Hapus seluruh progress tanggal ini?')">
                             @csrf
                             @method('DELETE')
                             <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3 me-1"></i>Hapus</button>
-                        </form>
+                        </form>@endunless
                     </div>@else<div class="small text-secondary mt-2">Mode lihat saja</div>@endif
                 </div>
             </details>
@@ -209,3 +228,32 @@
 </div>
 @endif
 @endsection
+
+<style>.assigned-region-list{display:grid;gap:10px}.assigned-region-item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border:1px solid #eee5dc;border-radius:12px;background:#fffdfb}.assigned-region-item>div{display:flex;flex-direction:column;gap:3px;min-width:0}.assigned-region-item strong{color:#342d26}.assigned-region-item .btn{white-space:nowrap}@media(max-width:575px){.assigned-region-item{align-items:stretch;flex-direction:column}.assigned-region-item .btn{width:100%}}</style>
+
+<style>
+/* FINAL MOBILE POLISH — progress history and document downloads */
+@media(max-width:767.98px){
+ .progress-overview-heading{gap:14px!important;margin-bottom:18px!important}
+ .progress-overview-copy{width:100%;min-width:0}
+ .progress-overview-copy h2{font-size:1.35rem;line-height:1.3;overflow-wrap:anywhere}
+ .progress-assignment-meta{display:flex;flex-wrap:wrap;gap:8px 10px}
+ .progress-create-button{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center}
+ .progress-card-list{display:grid;gap:10px;margin-top:12px}
+ .progress-day-dropdown{min-width:0;border:1px solid #e9e2da;border-radius:12px;background:#fff;overflow:hidden}
+ .progress-day-summary{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:10px;padding:13px;min-height:62px}
+ .progress-day-summary-date{display:flex;flex-direction:column;gap:3px;min-width:0}
+ .progress-day-summary-meta{font-size:.76rem;white-space:nowrap}
+ .progress-day-dropdown-content{padding:0 12px 12px}
+ .progress-day-detail{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;padding:10px 0;border-top:1px solid #f0ece7}
+ .progress-day-place{display:flex;flex-direction:column;gap:4px;min-width:0}
+ .progress-day-village,.progress-sls-chip{overflow-wrap:anywhere}
+ .progress-day-dropdown-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+ .progress-day-dropdown-actions .btn{min-height:42px}
+ .progress-download-area{display:flex;flex-direction:column;gap:14px;margin-top:18px;padding:14px;border-radius:14px}
+ .progress-download-actions{display:grid;grid-template-columns:1fr;gap:10px;width:100%}
+ .progress-download-actions .download-menu,.progress-download-actions .download-menu>summary{width:100%}
+ .download-menu-panel{left:0;right:0;max-width:100%;box-sizing:border-box}
+}
+@media(max-width:390px){.progress-day-detail{grid-template-columns:1fr;gap:4px}.progress-day-dropdown-actions{grid-template-columns:1fr}}
+</style>

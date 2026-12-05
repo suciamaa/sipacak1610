@@ -1086,3 +1086,304 @@
 .admin-petugas-table-card .badge{padding:7px 10px;line-height:1.2;white-space:nowrap}
 .admin-petugas-table-card .pagination{flex-wrap:wrap;gap:4px}
 @media(max-width:700px){.admin-feature-action-link{align-items:flex-start;flex-direction:column}.admin-feature-action-link .btn{flex:0 0 auto;white-space:nowrap}.admin-petugas-table-head{align-items:stretch!important}.admin-petugas-search{width:100%}.admin-petugas-search input{flex-basis:100%}.admin-petugas-search .btn{flex:1}.admin-petugas-stat-card{min-height:100px;padding:12px!important}.admin-petugas-stat-card .rounded-3{width:38px!important;height:38px!important}.admin-petugas-table-card{padding:14px!important}}
+
+/* ======================================================================
+   SIPACAK PHONE REPAIR — progress documentation layout
+   Keep every documentation block full-width on narrow devices.
+   This block intentionally comes last to override legacy flex/grid rules.
+   ====================================================================== */
+@media (max-width: 600px) {
+  :root:root body .pf .pf-issue.pf-issue-docs {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 14px 0 8px !important;
+    margin: 10px 0 0 !important;
+  }
+
+  :root:root body .pf .pf-issue-docs > .pf-issue-body {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  :root:root body .pf .documentation-section {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 13px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  :root:root body .pf .documentation-head {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  :root:root body .pf .documentation-head > div {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  :root:root body .pf .documentation-head h4,
+  :root:root body .pf .documentation-head p {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
+
+  :root:root body .pf .documentation-head p {
+    margin-top: 5px !important;
+    line-height: 1.5 !important;
+  }
+
+  :root:root body .pf .documentation-subsection {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 13px !important;
+    box-sizing: border-box !important;
+  }
+
+  :root:root body .pf .documentation-subsection-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  :root:root body .pf .documentation-subsection-head > div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  :root:root body .pf .documentation-subsection-head strong,
+  :root:root body .pf .documentation-subsection-head small {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+    line-height: 1.4 !important;
+  }
+
+  :root:root body .pf .documentation-subsection-head .btn-add-documentation,
+  :root:root body .pf .documentation-subsection .btn-add-documentation {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    white-space: nowrap !important;
+    line-height: 1.25 !important;
+    box-sizing: border-box !important;
+  }
+
+  :root:root body .pf .documentation-list,
+  :root:root body .pf .new-documentation-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 11px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  :root:root body .pf .documentation-row.new-documentation-row,
+  :root:root body .pf .documentation-row.documentation-existing {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 11px !important;
+    box-sizing: border-box !important;
+  }
+
+  :root:root body .pf .documentation-row .documentation-preview,
+  :root:root body .pf .documentation-row .doc-photo-preview {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    justify-self: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 16 / 9 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  :root:root body .pf .documentation-row .documentation-preview img,
+  :root:root body .pf .documentation-row .doc-photo-preview img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: contain !important;
+  }
+
+  :root:root body .pf .documentation-row .documentation-file-area,
+  :root:root body .pf .documentation-row .doc-photo-controls {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+    gap: 9px !important;
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  :root:root body .pf .documentation-row .doc-file-label,
+  :root:root body .pf .documentation-row .documentation-file-label {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 1px solid #e8ded4 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    color: #4e3626 !important;
+    font-size: .9rem !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+
+  :root:root body .pf .documentation-row .doc-file-label::after {
+    content: "Upload Galeri" !important;
+    color: #4e3626 !important;
+    font-size: .9rem !important;
+    font-weight: 700 !important;
+  }
+
+  :root:root body .pf .documentation-row input.doc-visible-file {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  :root:root body .pf .documentation-row .doc-camera-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    text-align: center !important;
+    line-height: 1.3 !important;
+    box-sizing: border-box !important;
+  }
+
+  :root:root body .pf .documentation-row .doc-selected-name,
+  :root:root body .pf .documentation-row .documentation-file-name,
+  :root:root body .pf .documentation-row .doc-photo-status,
+  :root:root body .pf .documentation-row .doc-photo-info,
+  :root:root body .pf .documentation-row .doc-map-link,
+  :root:root body .pf .documentation-row .doc-gps-saved {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    overflow-wrap: anywhere !important;
+    line-height: 1.45 !important;
+  }
+
+  :root:root body .pf .documentation-row > .documentation-remove {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+
+  :root:root body .pf .pf-actions {
+    gap: 9px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+}
