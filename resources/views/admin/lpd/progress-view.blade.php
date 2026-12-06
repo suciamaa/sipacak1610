@@ -49,18 +49,44 @@
             </div>
             <div class="view-activity">
                 <h4>2. Koordinasi Penguasa Wilayah</h4>
-                <div class="view-grid">
-                    <div class="view-item"><span class="view-label">Jam Mulai – Selesai</span><div class="view-value">{{ substr((string)$detail->koordinasi_jam_mulai,0,5) }} – {{ substr((string)$detail->koordinasi_jam_selesai,0,5) }}</div></div>
-                    <div class="view-item full"><span class="view-label">Uraian Koordinasi</span><div class="view-value">{{ $detail->koordinasi_uraian }}</div></div>
-                </div>
+                @php $coordItems = is_array($detail->koordinasi_rincian) ? $detail->koordinasi_rincian : []; @endphp
+                @forelse($coordItems as $coordIndex => $coord)
+                    <div class="view-item full mb-2">
+                        <strong>Koordinasi {{ $coordIndex + 1 }} · {{ substr((string)($coord['jam_mulai'] ?? ''),0,5) }}–{{ substr((string)($coord['jam_selesai'] ?? ''),0,5) }}</strong>
+                        <div class="view-label mt-2">Menemui {{ $coord['jabatan'] ?? $coord['pihak'] ?? 'Penguasa Wilayah' }}</div>
+                        @foreach(($coord['jenis_uraian'] ?? []) as $type)
+                            @php $labels = ['tujuan'=>'Tujuan Koordinasi','informasi'=>'Informasi yang Disampaikan','hasil'=>'Hasil yang Didapat','kesepakatan'=>'Kesepakatan yang Diraih']; @endphp
+                            @if(!empty($coord['uraian_'.$type]))<div class="mt-2"><span class="view-label">{{ $labels[$type] ?? ucfirst($type) }}</span><div class="view-value">{{ $coord['uraian_'.$type] }}</div></div>@endif
+                        @endforeach
+                        @if(empty($coord['jenis_uraian']) && !empty($coord['uraian']))<div class="view-value">{{ $coord['uraian'] }}</div>@endif
+                    </div>
+                @empty
+                    @if(filled($detail->koordinasi_uraian))<div class="view-item full"><span class="view-label">Uraian Koordinasi (data lama)</span><div class="view-value">{{ $detail->koordinasi_uraian }}</div></div>@else<p class="text-muted">Tidak ada koordinasi yang diinput.</p>@endif
+                @endforelse
             </div>
             <div class="view-activity">
-                <h4>3. Jenis Kegiatan (Pemutakhiran/Pendataan/Pengawasan/Supervisi)</h4>
-                <div class="view-grid">
-                    <div class="view-item"><span class="view-label">Jam Mulai – Selesai</span><div class="view-value">{{ substr((string)$detail->kegiatan_jam_mulai,0,5) }} – {{ substr((string)$detail->kegiatan_jam_selesai,0,5) }}</div></div>
-                    <div class="view-item full"><span class="view-label">Uraian Jenis Kegiatan</span><div class="view-value">{{ $detail->kegiatan_uraian }}</div></div>
+                <h4>3. Jenis Kegiatan</h4>
+                @php $activityItems = is_array($detail->kegiatan_rincian) ? $detail->kegiatan_rincian : []; @endphp
+                @forelse($activityItems as $activityIndex => $activity)
+                    <div class="view-item full mb-2"><strong>Kegiatan {{ $activityIndex + 1 }} · {{ substr((string)($activity['jam_mulai'] ?? ''),0,5) }}–{{ substr((string)($activity['jam_selesai'] ?? ''),0,5) }}</strong>
+                        @if(!empty($activity['uraian_pemutakhiran']))<div class="mt-2"><span class="view-label">Pemutakhiran</span><div class="view-value">{{ $activity['uraian_pemutakhiran'] }}</div></div>@endif
+                        @if(!empty($activity['uraian_pendataan']))<div class="mt-2"><span class="view-label">Pendataan</span><div class="view-value">{{ $activity['uraian_pendataan'] }}</div></div>@endif
+                        @if(empty($activity['uraian_pemutakhiran']) && empty($activity['uraian_pendataan']) && !empty($activity['uraian']))<div class="view-value">{{ $activity['uraian'] }}</div>@endif
+                    </div>
+                @empty
+                    <div class="view-item full"><span class="view-label">Data Kegiatan</span><div class="view-value">{{ $detail->kegiatan_uraian ?: 'Tidak ada uraian.' }}</div></div>
+                @endforelse
+                <div class="view-grid mt-2">
+                    @php $outputData = is_array($detail->output_rincian) ? $detail->output_rincian : []; @endphp
                     @if($assignment->role === 'PPL')
-                        <div class="view-item"><span class="view-label">Jumlah Responden</span><div class="view-value">{{ $detail->jumlah_responden ?? 0 }}</div></div>
+                        @if(array_key_exists('pemutakhiran', $outputData))
+                            <div class="view-item"><span class="view-label">Jumlah Rumah Tangga Ditemui</span><div class="view-value">{{ $outputData['pemutakhiran'] }} Rumah Tangga</div></div>
+                            <div class="view-item"><span class="view-label">Status Penyelesaian Pemutakhiran</span><div class="view-value">{{ $outputData['status_pemutakhiran'] ?? 'Belum tercatat' }}</div></div>
+                        @elseif(array_key_exists('listing', $outputData))
+                            <div class="view-item"><span class="view-label">Output Pemutakhiran (data lama)</span><div class="view-value">{{ $outputData['listing'] }} {{ ($detail->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'BS' : 'SLS' }}</div></div>
+                        @endif
+                        @if(array_key_exists('pendataan', $outputData))<div class="view-item"><span class="view-label">Responden yang Sudah Didata</span><div class="view-value">{{ $outputData['pendataan'] }} Responden</div></div>@endif
+                        @if(!$outputData && filled($detail->output_uraian))<div class="view-item full"><span class="view-label">Output (data lama)</span><div class="view-value">{{ $detail->output_uraian }}</div></div>@endif
                     @else
                         <div class="view-item"><span class="view-label">Responden yang Diawasi</span><div class="view-value">{{ $detail->jumlah_responden_diawasi ?? 0 }}</div></div>
                         <div class="view-item"><span class="view-label">Dokumen yang Diperiksa</span><div class="view-value">{{ $detail->jumlah_dokumen_diperiksa ?? 0 }}</div></div>

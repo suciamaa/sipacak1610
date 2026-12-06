@@ -128,7 +128,7 @@
                                         'ketua_sls' => 'Ketua SLS/RT',
                                         'responden' => 'Responden',
                                     ];
-                                    $partyCaption = $partyLabels[$photo->kategori_dokumentasi ?? ''] ?? 'Dokumentasi';
+                                    $partyCaption = $partyLabels[$photo->kategori_dokumentasi ?? ''] ?? 'Dokumentasi Pelaksanaan';
                                     $photoDesaKecamatan = mb_strtoupper(trim((string) $photoDetail->desa))
                                         . ' - KECAMATAN '
                                         . mb_strtoupper(trim((string) $assignment->kecamatan->nama_kecamatan));

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $progress->exists ? 'Edit Progress' : 'Input Progress')
 @push('styles')
-<link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v=20261206-kecamatan-mobile-4" rel="stylesheet">
+<link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v=20261206-progress-form-10" rel="stylesheet">
 <style>
 /* Kecamatan mobile: label is plain text; only the assigned value gets a field background. */
 @media (max-width: 640px) {
@@ -87,8 +87,8 @@
     $modeValue = $penugasan->kegiatan->jenis_data_wilayah ?? 'sls';
     $activities = [
         ['key' => 'perjalanan', 'title' => 'Perjalanan'],
-        ['key' => 'koordinasi', 'title' => 'Koordinasi Penguasa Wilayah (Camat/Kades/Lurah/Ketua SLS)'],
-        ['key' => 'kegiatan', 'title' => 'Jenis Kegiatan (Pemutakhiran/Pendataan/Pengawasan/Supervisi)'],
+        ['key' => 'koordinasi', 'title' => 'Koordinasi Penguasa Wilayah'],
+        ['key' => 'kegiatan', 'title' => 'Jenis Kegiatan'],
     ];
 @endphp
 
@@ -128,7 +128,7 @@
                 </div>
             </section>
 
-            <div class="pf-banner"><i class="bi bi-people-fill"></i><span>SLS / BS yang Dikunjungi</span></div>
+            <div class="pf-banner"><i class="bi bi-people-fill"></i><span>{{ $modeValue === 'blok_sensus' ? 'Blok Sensus yang Dikunjungi' : 'SLS yang Dikunjungi' }}</span></div>
             @if($fixedAssignedSls)
                 <p class="pf-hint pf-assigned-hint">Desa/Kelurahan dan {{ $modeValue === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} sudah ditetapkan oleh Admin dan terisi otomatis.@if($modeValue === 'sls') Petugas hanya memilih Sub-SLS yang dikerjakan pada hari ini.@else Petugas tidak perlu memilih Blok Sensus lagi.@endif</p>
             @endif
@@ -167,11 +167,11 @@
                             <span class="pf-title-text"><strong data-title>SLS {{ sprintf('%03d', $loop->iteration) }}</strong><em data-subtitle></em></span>
                         </button>
                         <div class="pf-card-actions">
-                            <button type="button" class="pf-icon-btn pf-icon-danger" data-remove aria-label="Hapus SLS/BS ini" title="Hapus SLS/BS ini" @if($fixedAssignedSls) hidden @endif><i class="bi bi-trash3-fill"></i></button>
+                            <button type="button" class="pf-icon-btn pf-icon-danger" data-remove aria-label="Hapus wilayah ini" title="Hapus wilayah ini" @if($fixedAssignedSls) hidden @endif><i class="bi bi-trash3-fill"></i></button>
                             <button type="button" class="pf-icon-btn" data-collapse aria-label="Ciutkan atau buka" title="Ciutkan / buka"><i class="bi bi-chevron-up"></i></button>
                         </div>
                     </header>
-                    <p class="pf-error pf-remove-msg" data-remove-msg hidden>Minimal satu SLS/BS harus dipertahankan.</p>
+                    <p class="pf-error pf-remove-msg" data-remove-msg hidden>Minimal satu {{ $modeValue === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} harus dipertahankan.</p>
 
                     <div class="pf-card-body" data-body>
                         <input type="hidden" name="details[{{ $i }}][id]" value="{{ $d['id'] ?? '' }}">
@@ -222,35 +222,57 @@
                                                 <p class="pf-error pf-time-warning" data-time-warning hidden role="alert"></p>
                                                 <div class="pf-kegiatan-items" data-kegiatan-items>
                                                     @foreach($activityItems as $activityIndex => $item)
+                                                        @php
+                                                            $chosenTypes = $item['jenis'] ?? [];
+                                                            if (!$chosenTypes && !empty($item['uraian'])) $chosenTypes = ['pemutakhiran'];
+                                                            $uraianPemutakhiran = $item['uraian_pemutakhiran'] ?? (($item['jenis'] ?? []) ? '' : ($item['uraian'] ?? ''));
+                                                            $uraianPendataan = $item['uraian_pendataan'] ?? '';
+                                                        @endphp
                                                         <div class="pf-kegiatan-item" data-kegiatan-item data-item-index="{{ $activityIndex }}">
-                                                            <div class="pf-kegiatan-item-head"><strong data-kegiatan-number>Kegiatan {{ $loop->iteration }}</strong>
-                                                                <button type="button" class="pf-icon-btn pf-icon-danger" data-remove-kegiatan @if($loop->first) hidden @endif aria-label="Hapus kegiatan"><i class="bi bi-trash3-fill"></i></button>
-                                                            </div>
+                                                            <div class="pf-kegiatan-item-head"><strong data-kegiatan-number>Kegiatan {{ $loop->iteration }}</strong><button type="button" class="pf-icon-btn pf-icon-danger" data-remove-kegiatan @if($loop->first) hidden @endif aria-label="Hapus kegiatan"><i class="bi bi-trash3-fill"></i></button></div>
                                                             <div class="pf-grid pf-grid-act">
                                                                 <div class="pf-field"><label>Jam Mulai</label><input type="time" class="form-control" data-t="kegiatan-start" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][jam_mulai]" value="{{ $item['jam_mulai'] ?? '00:00' }}" required></div>
                                                                 <div class="pf-field"><label>Jam Selesai</label><input type="time" class="form-control" data-t="kegiatan-end" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][jam_selesai]" value="{{ $item['jam_selesai'] ?? '00:00' }}" required></div>
                                                             </div>
-                                                            <p class="pf-error pf-time-warning" data-time-warning hidden role="alert"></p>
-                                                            <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" minlength="150" maxlength="2000" placeholder="Jenis aktivitas, lokasi pelaksanaan, dan proses kegiatan di lapangan." name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian]" required>{{ $item['uraian'] ?? '' }}</textarea>
-                                                                <p class="pf-activity-help">Jelaskan jenis aktivitas yang dilakukan, lokasi pelaksanaan, dan proses kegiatan di lapangan.</p></div>
+                                                            <div class="pf-choice-stack">
+                                                                <div class="pf-choice-item">
+                                                                    <label class="pf-choice-label"><input type="checkbox" data-activity-type value="pemutakhiran" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][jenis][]" @checked(in_array('pemutakhiran', $chosenTypes, true))><span>Pemutakhiran</span></label>
+                                                                    <div class="pf-field pf-activity-description" data-activity-description="pemutakhiran" @if(!in_array('pemutakhiran', $chosenTypes, true)) hidden @endif><label>Uraian Pemutakhiran</label><textarea class="form-control" rows="2" maxlength="2000" data-prefix="Melakukan pemutakhiran" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian_pemutakhiran]">{{ $uraianPemutakhiran }}</textarea></div>
+                                                                </div>
+                                                                <div class="pf-choice-item">
+                                                                    <label class="pf-choice-label"><input type="checkbox" data-activity-type value="pendataan" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][jenis][]" @checked(in_array('pendataan', $chosenTypes, true))><span>Pendataan</span></label>
+                                                                    <div class="pf-field pf-activity-description" data-activity-description="pendataan" @if(!in_array('pendataan', $chosenTypes, true)) hidden @endif><label>Uraian Pendataan</label><textarea class="form-control" rows="2" maxlength="2000" data-prefix="Melaksanakan Pendataan" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian_pendataan]">{{ $uraianPendataan }}</textarea></div>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     @endforeach
                                                 </div>
                                                 <button type="button" class="pf-btn-outline pf-add-kegiatan" data-add-kegiatan><i class="bi bi-plus-lg"></i> Tambah Kegiatan</button>
                                             @else
                                                 @if($key === 'koordinasi')
-                                                    <p class="pf-hint">Tambahkan satu isian untuk setiap penguasa wilayah yang ditemui. Misalnya Camat, Kepala Desa/Lurah, atau Ketua SLS.</p>
+                                                    <p class="pf-hint">Tambahkan satu isian untuk setiap penguasa wilayah yang ditemui. Bagian ini opsional.</p>
                                                     <div class="pf-kegiatan-items" data-koordinasi-items>
                                                         @foreach($coordinationItems as $coordIndex => $coord)
+                                                            @php
+                                                                $coordTypes = $coord['jenis_uraian'] ?? [];
+                                                                if (!$coordTypes && !empty($coord['uraian'])) $coordTypes = ['tujuan'];
+                                                                $coordFields = ['tujuan' => 'Tujuan Koordinasi', 'informasi' => 'Informasi yang Disampaikan', 'hasil' => 'Hasil yang Didapat', 'kesepakatan' => 'Kesepakatan yang Diraih'];
+                                                            @endphp
                                                             <div class="pf-kegiatan-item" data-koordinasi-item>
                                                                 <div class="pf-kegiatan-item-head"><strong data-koordinasi-number>Koordinasi {{ $loop->iteration }}</strong><button type="button" class="pf-icon-btn pf-icon-danger" data-remove-koordinasi @if($loop->first) hidden @endif aria-label="Hapus koordinasi"><i class="bi bi-trash3-fill"></i></button></div>
                                                                 <div class="pf-grid pf-grid-act">
                                                                     <div class="pf-field"><label>Jam Mulai</label><input type="time" class="form-control" data-t="koordinasi-start" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][jam_mulai]" value="{{ $coord['jam_mulai'] ?? '' }}"></div>
                                                                     <div class="pf-field"><label>Jam Selesai</label><input type="time" class="form-control" data-t="koordinasi-end" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][jam_selesai]" value="{{ $coord['jam_selesai'] ?? '' }}"></div>
                                                                 </div>
-                                                                <p class="pf-error pf-time-warning" data-time-warning hidden role="alert"></p>
-                                                                <div class="pf-field"><label>Penguasa Wilayah yang Ditemui</label><input type="text" class="form-control" maxlength="150" placeholder="Contoh: Kepala Desa Betung I" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][pihak]" value="{{ $coord['pihak'] ?? '' }}"></div>
-                                                                <div class="pf-field pf-activity-description"><label>Uraian Koordinasi</label><textarea class="form-control" rows="2" maxlength="2000" minlength="150" placeholder="Tujuan koordinasi, informasi yang disampaikan, dan hasil atau kesepakatan." name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][uraian]">{{ $coord['uraian'] ?? '' }}</textarea><p class="pf-activity-help">Jika diisi, nama pihak, waktu, dan uraian minimal 150 karakter wajib dilengkapi.</p></div>
+                                                                <div class="pf-field"><label>Menemui Penguasa Wilayah</label><select class="form-select" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][jabatan]"><option value="">Pilih penguasa wilayah</option>@foreach(['Camat','Kepala Desa','Lurah','Ketua SLS'] as $leader)<option value="{{ $leader }}" @selected(($coord['jabatan'] ?? $coord['pihak'] ?? '') === $leader)>{{ $leader }}</option>@endforeach</select></div>
+                                                                <div class="pf-choice-stack pf-coordination-choices">
+                                                                    @foreach(['tujuan' => 'Tujuan Koordinasi','informasi' => 'Informasi yang Disampaikan','hasil' => 'Hasil yang Didapat','kesepakatan' => 'Kesepakatan yang Diraih'] as $type => $label)
+                                                                        <div class="pf-choice-item">
+                                                                            <label class="pf-choice-label"><input type="checkbox" data-coordination-type value="{{ $type }}" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][jenis_uraian][]" @checked(in_array($type, $coordTypes, true))><span>{{ $label }}</span></label>
+                                                                            <div class="pf-field pf-activity-description" data-coordination-description="{{ $type }}" @if(!in_array($type, $coordTypes, true)) hidden @endif><label>Uraian {{ $label }}</label><textarea class="form-control" rows="2" maxlength="2000" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][uraian_{{ $type }}]">{{ $coord['uraian_'.$type] ?? ($type === 'tujuan' ? ($coord['uraian'] ?? '') : '') }}</textarea></div>
+                                                                        </div>
+                                                                    @endforeach
+                                                                </div>
                                                             </div>
                                                         @endforeach
                                                     </div>
@@ -272,20 +294,34 @@
                                     <div class="pf-step-body">
                                         <h3>Output Kegiatan</h3>
                                         @php
-                                            $outputOptions = $role === 'PPL' ? ['listing' => ['Pemutakhiran', 'SLS/BS'], 'pendataan' => ['Pendataan', 'Responden']] : ['pendampingan' => ['Pendampingan Pendataan Responden', 'SLS/BS'], 'pemeriksaan' => ['Pemeriksaan Dokumen', 'Responden']];
+                                            $outputOptions = $role === 'PPL' ? ['pemutakhiran' => ['Pemutakhiran', 'Rumah Tangga'], 'pendataan' => ['Pendataan', 'Responden']] : ['pendampingan' => ['Pendampingan Pendataan Responden', 'SLS/BS'], 'pemeriksaan' => ['Pemeriksaan Dokumen', 'Responden']];
+                                            $legacyListingOutput = $role === 'PPL' && isset($savedOutput['listing']) && !isset($savedOutput['pemutakhiran']);
+                                            if ($legacyListingOutput) $savedOutput['pemutakhiran'] = $savedOutput['listing'];
+                                            $outputJenis = old("details.$i.output_jenis", array_keys($savedOutput));
+                                            $outputCounts = old("details.$i.output_jumlah", $savedOutput);
                                         @endphp
                                         <div class="pf-output-options" data-output-options>
                                             @foreach($outputOptions as $outputKey => [$outputLabel, $unitLabel])
                                                 <div class="pf-output-option" data-output-option>
                                                     <label class="pf-output-check"><input type="checkbox" name="details[{{ $i }}][output_jenis][]" value="{{ $outputKey }}" data-output-check @checked(in_array($outputKey, (array)$outputJenis, true))><span>{{ $outputLabel }}</span></label>
                                                     <div class="pf-field pf-output-count" data-output-count @if(!in_array($outputKey, (array)$outputJenis, true)) hidden @endif>
-                                                        <input type="number" class="form-control" min="0" step="1" name="details[{{ $i }}][output_jumlah][{{ $outputKey }}]" value="{{ $outputCounts[$outputKey] ?? '' }}" placeholder="Masukkan jumlah" data-output-number @if(in_array($outputKey, (array)$outputJenis, true)) required @endif>
+                                                        <input type="number" class="form-control" min="0" step="1" name="details[{{ $i }}][output_jumlah][{{ $outputKey }}]" value="{{ $outputCounts[$outputKey] ?? '' }}" placeholder="{{ $role === 'PPL' && $outputKey === 'pemutakhiran' ? 'Jumlah ruta yang ditemui' : ($role === 'PPL' ? 'Jumlah responden yang sudah didata' : 'Masukkan jumlah') }}" data-output-number @if(in_array($outputKey, (array)$outputJenis, true)) required @endif>
                                                         <span class="pf-output-unit">{{ $unitLabel }}</span>
                                                     </div>
+                                                    @if($role === 'PPL' && $outputKey === 'pemutakhiran')
+                                                        <div class="pf-field pf-listing-status" data-listing-status @if(!in_array('pemutakhiran', (array)$outputJenis, true)) hidden @endif>
+                                                            <label class="pf-listing-question">Apakah {{ $modeValue === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} ini sudah selesai pemutakhirannya?</label>
+                                                            <div class="pf-radio-options">
+                                                                <label class="pf-radio-option"><input type="radio" name="details[{{ $i }}][status_pemutakhiran]" value="Belum" @checked(($savedOutput['status_pemutakhiran'] ?? '') === 'Belum')><span>Belum</span></label>
+                                                                <label class="pf-radio-option"><input type="radio" name="details[{{ $i }}][status_pemutakhiran]" value="Sudah" @checked(($savedOutput['status_pemutakhiran'] ?? '') === 'Sudah')><span>Sudah</span></label>
+                                                            </div>
+                                                        </div>
+                                                    @endif
                                                 </div>
                                             @endforeach
                                         </div>
-                                        <p class="pf-activity-help">Centang jenis output yang dikerjakan, lalu isi jumlah SLS/BS atau responden sesuai jenis output.</p>
+                                        @if($legacyListingOutput)<p class="pf-activity-help text-warning">Nilai Pemutakhiran ini berasal dari data lama dengan satuan SLS/BS. Periksa dan sesuaikan jumlah Rumah Tangga serta pilih status penyelesaian sebelum menyimpan.</p>@endif
+                                        <p class="pf-activity-help">@if($role === 'PPL')Pilih Pemutakhiran dan/atau Pendataan, lalu isi jumlah sesuai satuannya.@else Centang jenis output yang dikerjakan dan isi jumlahnya.@endif</p>
                                     </div>
                                 </li>
                             </ol>
@@ -329,7 +365,7 @@
                 <span class="pf-round"><i class="bi bi-camera-fill"></i></span>
                 <div class="pf-issue-body">
                     <div class="documentation-section">
-                        <div class="documentation-head"><div><span class="eyebrow">DOKUMENTASI</span><h4>Dokumentasi Foto</h4><p>Lengkapi tiga jenis dokumentasi berikut. Foto kamera dapat dilengkapi GPS dan watermark otomatis. Maksimal 250 KB per foto.</p></div></div>
+                        <div class="documentation-head"><div><span class="eyebrow">DOKUMENTASI</span><h4>Dokumentasi Foto</h4><p>Pilih foto dari galeri atau ambil langsung dari kamera. Foto kamera tetap dilengkapi GPS, timestamp, akurasi, dan watermark otomatis. Maksimal 250 KB per foto.</p></div></div>
                         @php
                             $documentationGroups = [
                                 'kepala_desa' => ['title' => 'Dokumentasi bersama Kepala Desa/Lurah', 'minimum' => 1],
@@ -341,48 +377,39 @@
                             <div class="documentation-subsection" data-documentation-group="{{ $category }}">
                                 <div class="documentation-subsection-head">
                                     <div><strong>{{ $group['title'] }}</strong><small>Minimal {{ $group['minimum'] }} foto · boleh ditambah</small></div>
-                                    <button type="button" class="btn btn-add-documentation" data-add-documentation="{{ $category }}">+ Tambah Foto</button>
                                 </div>
                                 <div class="documentation-list">
+                                    @foreach($existingPhotos->where('kategori_dokumentasi', $category) as $photo)
+                                        <div class="documentation-row documentation-existing" data-existing>
+                                            <div class="documentation-file-area">
+                                                <span class="documentation-file-name">{{ $photo->nama_file }}</span>
+                                                @if($photo->latitude !== null && $photo->longitude !== null)
+                                                    <small class="doc-gps-saved">GPS: {{ number_format((float)$photo->latitude, 6, '.', '') }}, {{ number_format((float)$photo->longitude, 6, '.', '') }} · Akurasi {{ $photo->gps_accuracy }} m</small>
+                                                    @if($photo->captured_at)<small class="doc-gps-saved">Diambil: {{ $photo->captured_at->copy()->timezone($photo->captured_timezone ?: 'Asia/Jakarta')->format('d-m-Y H:i:s') }} WIB</small>@endif
+                                                    <a class="doc-map-link" href="https://www.google.com/maps?q={{ $photo->latitude }},{{ $photo->longitude }}" target="_blank" rel="noopener noreferrer">Lihat Lokasi</a>
+                                                @elseif($photo->capture_source === 'gallery')<small class="doc-gps-saved">Foto galeri · tanpa metadata GPS</small>@endif
+                                            </div>
+                                            <div class="documentation-preview"><img src="{{ route(request()->routeIs('admin.*') ? 'admin.monitoring.preview' : 'petugas.progress.documentation', request()->routeIs('admin.*') ? [$penugasan->kegiatan_id, $photo->id] : [$penugasan, $photo->id]) }}" alt="Dokumentasi tersimpan"></div>
+                                            <input type="hidden" name="kategori_dokumentasi[{{ $photo->id }}]" value="{{ $category }}">
+                                            <input type="checkbox" hidden name="hapus_dokumentasi[]" value="{{ $photo->id }}" @checked(in_array($photo->id, old('hapus_dokumentasi', [])))>
+                                            <button type="button" class="btn btn-small documentation-remove" data-remove-existing>{{ in_array($photo->id, old('hapus_dokumentasi', [])) ? 'Batal hapus' : 'Hapus' }}</button>
+                                        </div>
+                                    @endforeach
                                     @if($category === 'kepala_desa')
                                         @foreach($existingPhotos->whereNull('kategori_dokumentasi') as $photo)
                                             <div class="documentation-row documentation-existing" data-existing>
+                                                <div class="documentation-file-area"><span class="documentation-file-name">{{ $photo->nama_file }}</span><small class="doc-gps-saved">Dokumentasi lama · kategori belum ditentukan</small></div>
                                                 <div class="documentation-preview"><img src="{{ route(request()->routeIs('admin.*') ? 'admin.monitoring.preview' : 'petugas.progress.documentation', request()->routeIs('admin.*') ? [$penugasan->kegiatan_id, $photo->id] : [$penugasan, $photo->id]) }}" alt="Dokumentasi tersimpan"></div>
-                                                <div class="documentation-file-area">
-                                                    <span class="documentation-file-name">{{ $photo->nama_file }}</span>
-                                                    <label class="small">Kelompok dokumentasi</label>
-                                                    <select class="form-select form-select-sm" name="kategori_dokumentasi[{{ $photo->id }}]" required>
-                                                        <option value="">Pilih kelompok</option>
-                                                        @foreach($documentationGroups as $legacyKey => $legacyGroup)
-                                                            <option value="{{ $legacyKey }}" @selected(old('kategori_dokumentasi.'.$photo->id) === $legacyKey)>{{ $legacyGroup['title'] }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                </div>
+                                                <label class="small">Kelompok dokumentasi</label>
+                                                <select class="form-select form-select-sm" name="kategori_dokumentasi[{{ $photo->id }}]" required><option value="">Pilih kelompok</option>@foreach($documentationGroups as $legacyKey => $legacyGroup)<option value="{{ $legacyKey }}" @selected(old('kategori_dokumentasi.'.$photo->id) === $legacyKey)>{{ $legacyGroup['title'] }}</option>@endforeach</select>
                                                 <input type="checkbox" hidden name="hapus_dokumentasi[]" value="{{ $photo->id }}" @checked(in_array($photo->id, old('hapus_dokumentasi', [])))>
                                                 <button type="button" class="btn btn-small documentation-remove" data-remove-existing>Hapus</button>
                                             </div>
                                         @endforeach
                                     @endif
-                                    @foreach($existingPhotos->where('kategori_dokumentasi', $category) as $photo)
-                                        <div class="documentation-row documentation-existing" data-existing>
-                                            <div class="documentation-preview"><img src="{{ route(request()->routeIs('admin.*') ? 'admin.monitoring.preview' : 'petugas.progress.documentation', request()->routeIs('admin.*') ? [$penugasan->kegiatan_id, $photo->id] : [$penugasan, $photo->id]) }}" alt="Dokumentasi tersimpan"></div>
-                                            <div class="documentation-file-area">
-                                                <span class="documentation-file-name">{{ $photo->nama_file }}</span>
-                                                <input type="hidden" name="kategori_dokumentasi[{{ $photo->id }}]" value="{{ old('kategori_dokumentasi.'.$photo->id, $category) }}">
-                                                @if($photo->latitude !== null && $photo->longitude !== null)
-                                                    <small class="doc-gps-saved">GPS: {{ number_format((float)$photo->latitude, 6, '.', '') }}, {{ number_format((float)$photo->longitude, 6, '.', '') }} · Akurasi {{ $photo->gps_accuracy }} m</small>
-                                                    @if($photo->captured_at)<small class="doc-gps-saved">Diambil: {{ $photo->captured_at->copy()->timezone($photo->captured_timezone ?: 'Asia/Jakarta')->format('d-m-Y H:i:s') }} WIB</small>@endif
-                                                    <a class="doc-map-link" href="https://www.google.com/maps?q={{ $photo->latitude }},{{ $photo->longitude }}" target="_blank" rel="noopener noreferrer">Lihat Lokasi</a>
-                                                @elseif($photo->capture_source === 'gallery')
-                                                    <small class="doc-gps-saved">Foto galeri · tanpa metadata GPS</small>
-                                                @endif
-                                            </div>
-                                            <input type="checkbox" hidden name="hapus_dokumentasi[]" value="{{ $photo->id }}" @checked(in_array($photo->id, old('hapus_dokumentasi', [])))>
-                                            <button type="button" class="btn btn-small documentation-remove" data-remove-existing>{{ in_array($photo->id, old('hapus_dokumentasi', [])) ? 'Batal hapus' : 'Hapus' }}</button>
-                                        </div>
-                                    @endforeach
                                 </div>
                                 <div class="new-documentation-list" data-new-documentation-list="{{ $category }}"></div>
+                                <button type="button" class="btn btn-add-documentation mt-2" data-add-documentation="{{ $category }}">+ Tambah Foto</button>
                             </div>
                         @endforeach
                         <p class="pf-error" data-photo-msg aria-live="polite"></p>
@@ -729,8 +756,8 @@
                 const remove = item.querySelector('[data-remove-kegiatan]');
                 if (remove) remove.hidden = items.length === 1;
                 item.querySelectorAll('[name]').forEach(el => {
-                    const match = el.name.match(/^details\[(\d+)\]\[kegiatan_items\]\[\d+\]\[([^\]]+)\]$/);
-                    if (match) el.name = `details[${match[1]}][kegiatan_items][${idx}][${match[2]}]`;
+                    const match = el.name.match(/^details\[(\d+)\]\[kegiatan_items\]\[\d+\](.*)$/);
+                    if (match) el.name = `details[${match[1]}][kegiatan_items][${idx}]${match[2]}`;
                 });
             });
         };
@@ -744,13 +771,40 @@
                     rows.forEach((item, idx) => {
                         item.dataset.itemIndex = String(idx);
                         item.querySelectorAll('[name]').forEach(el => {
-                            const match = el.name.match(/^details\[(\d+)\]\[kegiatan_items\]\[\d+\]\[([^\]]+)\]$/);
-                            if (match) el.name = `details[${match[1]}][kegiatan_items][${idx}][${match[2]}]`;
+                            const match = el.name.match(/^details\[(\d+)\]\[kegiatan_items\]\[\d+\](.*)$/);
+                            if (match) el.name = `details[${match[1]}][kegiatan_items][${idx}]${match[2]}`;
                         });
                     });
                 });
             });
         }
+        const syncDescriptions = item => {
+            item.querySelectorAll('[data-activity-type]').forEach(check => {
+                const panel = item.querySelector(`[data-activity-description="${check.value}"]`);
+                if (panel) {
+                    panel.hidden = !check.checked;
+                    const textarea = panel.querySelector('textarea');
+                    if (textarea) {
+                        const prefix = textarea.dataset.prefix || '';
+                        textarea.required = check.checked;
+                        textarea.disabled = !check.checked;
+                        if (check.checked) {
+                            if (!textarea.value.trim()) textarea.value = prefix + ' ';
+                            else if (!textarea.value.startsWith(prefix)) textarea.value = prefix + ' ' + textarea.value.trim();
+                            textarea.dataset.lockedPrefix = prefix + ' ';
+                            protectJourneyPrefix(textarea);
+                        } else {
+                            textarea.value = '';
+                        }
+                    }
+                }
+            });
+        };
+        list.querySelectorAll('[data-kegiatan-item]').forEach(item => syncDescriptions(item));
+        list.addEventListener('change', e => {
+            const check = e.target.closest('[data-activity-type]');
+            if (check) syncDescriptions(check.closest('[data-kegiatan-item]'));
+        });
         list.addEventListener('click', e => {
             const btn = e.target.closest('[data-remove-kegiatan]'); if (!btn) return;
             if (list.children.length <= 1) return;
@@ -759,12 +813,15 @@
         card.querySelector('[data-add-kegiatan]')?.addEventListener('click', () => {
             const clone = list.querySelector('[data-kegiatan-item]').cloneNode(true);
             clone.querySelectorAll('input,textarea').forEach(el => {
+                if (el.type === 'checkbox' || el.type === 'radio') { el.checked = false; return; }
+                if (el.tagName === 'TEXTAREA') { delete el.dataset.prefixProtected; delete el.dataset.lockedPrefix; }
                 el.value = '';
                 el.setCustomValidity('');
                 if (el.dataset) { delete el.dataset.timeBound; delete el.dataset.overlapBound; }
             });
             clone.querySelector('[data-remove-kegiatan]').hidden = false;
-            list.appendChild(clone); sync(); bindTimes(card);
+            clone.querySelectorAll('[data-activity-description]').forEach(panel => panel.hidden = true);
+            list.appendChild(clone); sync(); syncDescriptions(clone); bindTimes(card);
             clone.scrollIntoView({behavior:'smooth',block:'center'});
         });
         sync();
@@ -779,11 +836,26 @@
                 item.querySelector('[data-koordinasi-number]').textContent = `Koordinasi ${idx + 1}`;
                 item.querySelector('[data-remove-koordinasi]').hidden = items.length === 1;
                 item.querySelectorAll('[name]').forEach(el => {
-                    const match = el.name.match(/^details\[(\d+)\]\[koordinasi_items\]\[\d+\]\[([^\]]+)\]$/);
-                    if (match) el.name = `details[${match[1]}][koordinasi_items][${idx}][${match[2]}]`;
+                    const match = el.name.match(/^details\[(\d+)\]\[koordinasi_items\]\[\d+\](.*)$/);
+                    if (match) el.name = `details[${match[1]}][koordinasi_items][${idx}]${match[2]}`;
                 });
             });
         };
+        const syncCoordination = item => {
+            item.querySelectorAll('[data-coordination-type]').forEach(check => {
+                const panel = item.querySelector(`[data-coordination-description="${check.value}"]`);
+                if (panel) {
+                    panel.hidden = !check.checked;
+                    const textarea = panel.querySelector('textarea');
+                    if (textarea) { textarea.disabled = !check.checked; if (!check.checked) textarea.value = ''; }
+                }
+            });
+        };
+        list.querySelectorAll('[data-koordinasi-item]').forEach(syncCoordination);
+        list.addEventListener('change', e => {
+            const check = e.target.closest('[data-coordination-type]');
+            if (check) syncCoordination(check.closest('[data-koordinasi-item]'));
+        });
         list.addEventListener('click', e => {
             const remove = e.target.closest('[data-remove-koordinasi]');
             if (!remove || list.children.length <= 1) return;
@@ -791,9 +863,11 @@
         });
         card.querySelector('[data-add-koordinasi]')?.addEventListener('click', () => {
             const clone = list.querySelector('[data-koordinasi-item]').cloneNode(true);
-            clone.querySelectorAll('input,textarea').forEach(el => { el.value = ''; el.setCustomValidity(''); if (el.dataset) { delete el.dataset.timeBound; delete el.dataset.overlapBound; } });
+            clone.querySelectorAll('input,textarea').forEach(el => { if (el.type === 'checkbox' || el.type === 'radio') { el.checked = false; return; } if (el.tagName === 'TEXTAREA') { delete el.dataset.prefixProtected; delete el.dataset.lockedPrefix; } el.value = ''; el.setCustomValidity(''); if (el.dataset) { delete el.dataset.timeBound; delete el.dataset.overlapBound; } });
             clone.querySelector('[data-remove-koordinasi]').hidden = false;
-            list.appendChild(clone); sync(); bindTimes(card);
+            clone.querySelectorAll('[data-coordination-type]').forEach(check => check.checked = false);
+            clone.querySelectorAll('[data-coordination-description]').forEach(panel => panel.hidden = true);
+            list.appendChild(clone); sync(); syncCoordination(clone); bindTimes(card);
             clone.scrollIntoView({behavior:'smooth',block:'center'});
         });
         sync();
@@ -811,6 +885,8 @@
                 const input = box.querySelector('[data-output-number]');
                 box.hidden = !item.checked; input.required = item.checked;
                 if (!item.checked) input.value = '';
+                const status = item.closest('[data-output-option]').querySelector('[data-listing-status]');
+                if (status) { status.hidden = !item.checked; status.querySelectorAll('input[type=radio]').forEach(radio => { radio.required = item.checked; if (!item.checked) radio.checked = false; }); }
             });
         };
         wrap.addEventListener('change', e => { if (e.target.closest('[data-output-check]')) sync(); });
@@ -1128,17 +1204,19 @@
         const row = document.createElement('div');
         row.className = 'documentation-row new-documentation-row';
         row.innerHTML = `
-            <div class="documentation-preview doc-photo-preview"><span>Preview</span></div>
             <div class="documentation-file-area doc-photo-controls">
-                <label class="doc-file-label" for="doc-file-${index}">Pilih Foto</label>
-                <input type="file" id="doc-file-${index}" class="documentation-file doc-visible-file" name="foto[${index}]" accept="image/*" aria-label="Pilih Foto">
-                <button type="button" class="btn btn-small doc-camera-btn">Ambil Foto dari Kamera</button>
+                <div class="doc-photo-actions">
+                    <label class="doc-file-label doc-gallery-btn" for="doc-file-${index}">Upload Galeri</label>
+                    <input type="file" id="doc-file-${index}" class="documentation-file doc-visible-file" name="foto[${index}]" accept="image/*" aria-label="Pilih Foto dari Galeri" tabindex="-1">
+                    <button type="button" class="btn btn-small doc-camera-btn">Ambil Foto dari Kamera</button>
+                </div>
                 <span class="documentation-file-name doc-selected-name"></span>
-                <div class="doc-photo-status" aria-live="polite">Pilih foto dari perangkat atau gunakan kamera.</div>
+                <div class="doc-photo-status" aria-live="polite">Pilih foto dari galeri atau gunakan kamera.</div>
                 <div class="doc-photo-info" hidden></div>
                 <a class="doc-map-link" target="_blank" rel="noopener noreferrer" hidden>Lihat Lokasi</a>
                 <input type="hidden" name="dokumentasi_metadata[${index}]" value=""><input type="hidden" name="kategori_foto[${index}]" value="${category}">
             </div>
+            <div class="documentation-preview doc-photo-preview"><span>Preview foto</span></div>
             <button type="button" class="btn btn-small documentation-remove">Hapus</button>`;
         const input = row.querySelector('.documentation-file');
         const preview = row.querySelector('.doc-photo-preview');
@@ -1275,23 +1353,17 @@
     }
     
     docAddButtons.forEach(button => button.addEventListener('click', () => addDocumentationRow(button.dataset.addDocumentation)));
-    if (!form.querySelector('.documentation-existing')) {
-        addDocumentationRow('kepala_desa');
-        addDocumentationRow('ketua_sls');
-        addDocumentationRow('responden');
-        addDocumentationRow('responden');
-        addDocumentationRow('responden');
-    }
+
     form.querySelectorAll('.documentation-existing input[type=checkbox]').forEach(box => {
         const row = box.closest('.documentation-existing');
         const button = row.querySelector('[data-remove-existing]');
         row.classList.toggle('is-removed', box.checked);
-        row.querySelectorAll('select[name^="kategori_dokumentasi"]').forEach(field => field.disabled = box.checked);
+        row.querySelectorAll('select[name^="kategori_dokumentasi"], input[name^="kategori_dokumentasi"]').forEach(field => field.disabled = box.checked);
         button.textContent = box.checked ? 'Batal hapus' : 'Hapus';
         button.addEventListener('click', () => {
             box.checked = !box.checked;
             row.classList.toggle('is-removed', box.checked);
-            row.querySelectorAll('select[name^="kategori_dokumentasi"]').forEach(field => field.disabled = box.checked);
+            row.querySelectorAll('select[name^="kategori_dokumentasi"], input[name^="kategori_dokumentasi"]').forEach(field => field.disabled = box.checked);
             button.textContent = box.checked ? 'Batal hapus' : 'Hapus';
         });
     });
@@ -1349,14 +1421,14 @@
         const index = nextIndex++;
         clone.dataset.index = index;
         clone.querySelectorAll('[data-time-bound], [data-overlap-bound]').forEach(element => { delete element.dataset.timeBound; delete element.dataset.overlapBound; });
-        clone.querySelectorAll('[data-kegiatan-items], [data-output-options]').forEach(element => { delete element.dataset.bound; });
+        clone.querySelectorAll('[data-kegiatan-items], [data-koordinasi-items], [data-output-options]').forEach(element => { delete element.dataset.bound; });
         clone.querySelectorAll('input, select, textarea').forEach(element => {
             if (element.name) element.name = element.name.replace(/details\[\d+\]/, `details[${index}]`);
             if (element.disabled) return;
             if (element.type === 'hidden') {
                 const kind = element.dataset.f;
                 element.value = kind === 'mode' ? REGION_MODE : (kind === 'vtype' ? 'desa' : '');
-            } else if (element.type === 'checkbox') {
+            } else if (element.type === 'checkbox' || element.type === 'radio') {
                 element.checked = false;
                 const option = element.closest('[data-output-option]');
                 if (option) { const count = option.querySelector('[data-output-count]'); const number = option.querySelector('[data-output-number]'); if (count) count.hidden = true; if (number) { number.value = ''; number.required = false; } }
@@ -1428,7 +1500,7 @@
             if (missing) {
                 event.preventDefault();
                 setCollapsed(row, false);
-                regionError(row, 'Pilih Desa/Kelurahan dan wilayah kerja sesuai jenis data kegiatan. Sub-SLS wajib dipilih hanya jika tersedia.');
+                regionError(row, REGION_MODE === 'blok_sensus' ? 'Pilih Desa/Kelurahan dan Blok Sensus sesuai penugasan.' : 'Pilih Desa/Kelurahan dan SLS. Sub-SLS wajib dipilih hanya jika tersedia.');
                 row.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }

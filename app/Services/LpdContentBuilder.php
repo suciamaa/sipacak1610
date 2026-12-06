@@ -21,6 +21,14 @@ class LpdContentBuilder
      */
     public function build(ProgressHarian $progress, Penugasan $assignment): array
     {
+        // Wilayah kerja yang dipakai untuk menyebut penguasa wilayah harus
+        // berasal dari cakupan penugasan admin, bukan nama bebas dari input.
+        $assignment->loadMissing([
+            'kecamatan',
+            'wilayahScopes.desaKelurahan',
+            'wilayahScopes.sls',
+            'wilayahScopes.subSls',
+        ]);
         $details = $progress->details->values();
         $prepared = $details->map(fn (DetailProgress $detail) => $this->prepareDetail($detail, $assignment));
         $events = [];
@@ -35,12 +43,60 @@ class LpdContentBuilder
                 $this->minutes($detail->perjalanan_jam_selesai),
                 $item['paragraph_1']
             );
-            $this->appendEvent(
-                $events, $item, 'koordinasi',
-                $this->minutes($detail->koordinasi_jam_mulai),
-                $this->minutes($detail->koordinasi_jam_selesai),
-                $item['paragraph_2']
-            );
+            $coordinationItems = is_array($detail->koordinasi_rincian) ? $detail->koordinasi_rincian : [];
+            if ($coordinationItems !== []) {
+                $coordinationEventCount = 0;
+                foreach ($coordinationItems as $coordination) {
+                    if (!is_array($coordination)) continue;
+                    $start = $this->minutes($coordination['jam_mulai'] ?? null);
+                    $end = $this->minutes($coordination['jam_selesai'] ?? null);
+                    if ($start === null || $end === null || $end <= $start) continue;
+                    $leader = $this->leaderLabel(
+                        trim((string) ($coordination['jabatan'] ?? $coordination['pihak'] ?? 'Penguasa Wilayah')),
+                        $detail,
+                        $assignment,
+                        trim((string) $detail->desa),
+                        $this->slsParts($detail)
+                    );
+                    $parts = [];
+                    // Uraian dari pilihan centang dirangkai menjadi kalimat utuh,
+                    // bukan label formulir seperti "Tujuan koordinasi:".
+                    $sentenceStarts = [
+                        'tujuan' => 'Koordinasi dilakukan untuk',
+                        'informasi' => 'Dalam koordinasi tersebut, disampaikan',
+                        'hasil' => 'Dari koordinasi tersebut, diperoleh hasil',
+                        'kesepakatan' => 'Dalam koordinasi tersebut, disepakati bahwa',
+                    ];
+                    foreach (($coordination['jenis_uraian'] ?? []) as $type) {
+                        $description = trim((string) ($coordination['uraian_' . $type] ?? ''));
+                        if ($description === '') continue;
+                        $description = rtrim($description, " \t\n\r\0\x0B.,;:");
+                        $prefix = $sentenceStarts[$type] ?? 'Dalam koordinasi tersebut';
+                        $parts[] = $prefix . ' ' . lcfirst($description) . '.';
+                    }
+                    // Pembacaan data koordinasi lama.
+                    if ($parts === [] && !empty($coordination['uraian'])) {
+                        $legacy = trim((string) $coordination['uraian']);
+                        $parts[] = rtrim($legacy, " \t\n\r\0\x0B") . (preg_match('/[.!?]$/u', $legacy) ? '' : '.');
+                    }
+                    $narrative = 'Menemui ' . $leader . ' untuk melakukan koordinasi.';
+                    if ($parts !== []) $narrative .= ' ' . implode(' ', $parts);
+                    $events[] = $this->event($item, $start, $end, rtrim($narrative, ' .') . '.', false);
+                    $coordinationEventCount++;
+                }
+                // Beberapa JSON historis hanya menyimpan pihak/uraian tanpa waktu per item.
+                // Gunakan kolom koordinasi lama sebagai fallback agar timeline historis tetap terbaca.
+                if ($coordinationEventCount === 0) {
+                    $this->appendEvent($events, $item, 'koordinasi', $this->minutes($detail->koordinasi_jam_mulai), $this->minutes($detail->koordinasi_jam_selesai), $item['paragraph_2']);
+                }
+            } else {
+                $this->appendEvent(
+                    $events, $item, 'koordinasi',
+                    $this->minutes($detail->koordinasi_jam_mulai),
+                    $this->minutes($detail->koordinasi_jam_selesai),
+                    $item['paragraph_2']
+                );
+            }
 
             // Versi form terbaru menyimpan setiap jenis kegiatan beserta jamnya
             // di JSON kegiatan_rincian. Jangan gabungkan seluruh jenis kegiatan
@@ -79,10 +135,14 @@ class LpdContentBuilder
                     continue;
                 }
 
-                $text = trim((string) ($activity['uraian'] ?? ''));
-                if ($text === '') {
-                    $text = trim((string) ($activity['nama'] ?? $activity['jenis'] ?? 'Melaksanakan kegiatan lapangan.'));
-                }
+                $textParts = [];
+                $types = is_array($activity['jenis'] ?? null) ? $activity['jenis'] : [];
+                if ($types === [] && !empty($activity['uraian'])) $types = ['legacy'];
+                if (in_array('pemutakhiran', $types, true) && !empty($activity['uraian_pemutakhiran'])) $textParts[] = trim((string) $activity['uraian_pemutakhiran']);
+                if (in_array('pendataan', $types, true) && !empty($activity['uraian_pendataan'])) $textParts[] = trim((string) $activity['uraian_pendataan']);
+                // Legacy JSON stored a single uraian field.
+                $text = $textParts !== [] ? implode(' ', $textParts) : trim((string) ($activity['uraian'] ?? ''));
+                if ($text === '') $text = trim((string) ($activity['nama'] ?? $activity['jenis'] ?? 'Melaksanakan kegiatan lapangan.'));
 
                 // Output ditambahkan hanya pada kegiatan terakhir dari detail/SLS
                 // yang bersangkutan, bukan kegiatan terakhir seluruh dokumen.
@@ -204,36 +264,33 @@ class LpdContentBuilder
         if ($assignment->role === 'PPL') {
             $outputs = is_array($detail->output_rincian) ? $detail->output_rincian : [];
             $legacyText = trim((string) ($detail->output_uraian ?? ''));
-
-            // Hanya tampilkan jenis output yang benar-benar dipilih petugas.
-            // Ini mencegah kalimat "0 responden" muncul pada progress yang
-            // hanya mencatat pemutakhiran, atau sebaliknya.
-            $hasPemutakhiran = array_key_exists('listing', $outputs)
+            $isNewPemutakhiran = array_key_exists('pemutakhiran', $outputs);
+            $hasPemutakhiran = $isNewPemutakhiran || array_key_exists('listing', $outputs)
                 || preg_match('/pemutakhiran\s*:/iu', $legacyText) === 1;
             $hasPendataan = array_key_exists('pendataan', $outputs)
                 || preg_match('/pendataan\s*:/iu', $legacyText) === 1;
-
             $parts = [];
             if ($hasPemutakhiran) {
-                $count = array_key_exists('listing', $outputs)
-                    ? (int) $outputs['listing']
-                    : $this->legacyOutputCount($legacyText, 'pemutakhiran');
-                $unit = ($detail->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'BS' : 'SLS';
-                $parts[] = "jumlah pemutakhiran sebanyak {$count} {$unit} yang telah diselesaikan";
+                $count = (int) ($outputs['pemutakhiran'] ?? $outputs['listing'] ?? $this->legacyOutputCount($legacyText, 'pemutakhiran'));
+                if ($isNewPemutakhiran) {
+                    $status = $outputs['status_pemutakhiran'] ?? null;
+                    $parts[] = "Dari kegiatan pemutakhiran, diperoleh jumlah rumah tangga yang ditemui sebanyak {$count} rumah tangga.";
+                    if ($status === 'Sudah') {
+                        $parts[] = 'Pemutakhiran pada SLS tersebut telah selesai dilakukan.';
+                    } elseif ($status === 'Belum') {
+                        $parts[] = 'Pemutakhiran pada SLS tersebut belum selesai dilakukan.';
+                    }
+                } else {
+                    // LPD historis: listing lama tetap memakai satuan SLS/BS, bukan Rumah Tangga.
+                    $unit = ($detail->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'BS' : 'SLS';
+                    $parts[] = "Dari kegiatan pemutakhiran, diperoleh jumlah pemutakhiran sebanyak {$count} {$unit}.";
+                }
             }
-
             if ($hasPendataan) {
-                $count = array_key_exists('pendataan', $outputs)
-                    ? (int) $outputs['pendataan']
-                    : $this->legacyOutputCount($legacyText, 'pendataan');
-                $parts[] = "jumlah responden yang didata sebanyak {$count}";
+                $count = (int) ($outputs['pendataan'] ?? $this->legacyOutputCount($legacyText, 'pendataan'));
+                $parts[] = "Dari kegiatan pendataan diperoleh jumlah responden yang sudah didata sebanyak {$count} responden.";
             }
-
-            if ($parts === []) {
-                return '';
-            }
-
-            return "Dari kegiatan {$activityName}, dihasilkan output " . implode(' dan ', $parts) . '.';
+            return implode(' ', $parts);
         }
 
         $outputs = is_array($detail->output_rincian) ? $detail->output_rincian : [];
@@ -322,9 +379,13 @@ class LpdContentBuilder
 
     private function prepareDetail(DetailProgress $detail, Penugasan $assignment): array
     {
-        $village = trim((string) $detail->desa);
+        $assignedArea = $this->assignedArea($detail, $assignment);
+        $village = $assignedArea['village'] !== '' ? $assignedArea['village'] : trim((string) $detail->desa);
         $villageType = ($detail->jenis_wilayah ?? 'desa') === 'kelurahan' ? 'Kelurahan' : 'Desa';
         $slsParts = $this->slsParts($detail);
+        if ($assignedArea['sls'] !== '') {
+            $slsParts['sls'] = $assignedArea['sls'];
+        }
         $isBlock = ($detail->jenis_data_wilayah ?? 'sls') === 'blok_sensus';
 
         $location = $villageType . ' ' . $village;
@@ -360,7 +421,7 @@ class LpdContentBuilder
 
             $type = $selected->master?->tipe_uraian ?? 'aktivitas';
             if ($type === 'penguasa_wilayah') {
-                $leaders[] = $this->leaderLabel($name, $village, $slsParts['sls']);
+                $leaders[] = $this->leaderLabel($name, $detail, $assignment, $village, $slsParts);
                 continue;
             }
 
@@ -388,16 +449,31 @@ class LpdContentBuilder
         $clean = static fn ($value): string => rtrim(trim((string) $value), " \t\n\r.");
         $travelDescription = $clean($detail->perjalanan_uraian);
         $coordinationItems = is_array($detail->koordinasi_rincian) ? $detail->koordinasi_rincian : [];
-        $coordinationDescription = $clean($coordinationItems ? implode(' ', array_map(fn ($item) => trim(($item['pihak'] ?? '') . ': ' . ($item['uraian'] ?? ''), ': '), $coordinationItems)) : $detail->koordinasi_uraian);
+        $coordinationDescription = $clean($coordinationItems ? implode(' ', array_map(function ($coord) {
+            $leader = trim((string) ($coord['jabatan'] ?? $coord['pihak'] ?? 'pihak terkait'));
+            $parts = ['Menemui ' . $leader . ' untuk melakukan koordinasi.'];
+            $sentenceStarts = [
+                'tujuan' => 'Koordinasi dilakukan untuk',
+                'informasi' => 'Dalam koordinasi tersebut, disampaikan',
+                'hasil' => 'Dari koordinasi tersebut, diperoleh hasil',
+                'kesepakatan' => 'Dalam koordinasi tersebut, disepakati bahwa',
+            ];
+            foreach (($coord['jenis_uraian'] ?? []) as $type) {
+                $description = trim((string) ($coord['uraian_' . $type] ?? ''));
+                if ($description === '') continue;
+                $description = rtrim($description, " \t\n\r\0\x0B.,;:");
+                $prefix = $sentenceStarts[$type] ?? 'Dalam koordinasi tersebut';
+                $parts[] = $prefix . ' ' . lcfirst($description) . '.';
+            }
+            return implode(' ', $parts);
+        }, $coordinationItems)) : $detail->koordinasi_uraian);
         $activityDescription = $clean($detail->kegiatan_uraian);
 
         $paragraph1 = $travelDescription !== ''
             ? $travelDescription
             : "Melakukan perjalanan menuju wilayah penugasan {$location}, Kecamatan {$district}, Kabupaten Ogan Ilir.";
 
-        $paragraph2 = $coordinationDescription !== ''
-            ? $coordinationDescription
-            : "Melakukan koordinasi dengan penguasa wilayah di {$location}.";
+        $paragraph2 = $coordinationDescription;
 
         $paragraph3 = $this->resultParagraph($detail, $assignment, $activityName, $location);
         $activityNarrative = $this->activityNarrative($activities);
@@ -492,10 +568,56 @@ class LpdContentBuilder
         return ['sls' => $sls, 'sub' => $sub];
     }
 
-    private function leaderLabel(string $name, string $village, string $sls): string
+    /**
+     * Ambil nama wilayah dari scope yang benar-benar di-assign admin.
+     * Data detail hanya menjadi fallback untuk penugasan lama yang belum
+     * mempunyai baris penugasan_wilayah.
+     */
+    private function assignedArea(DetailProgress $detail, Penugasan $assignment): array
     {
-        $normalized = mb_strtolower(trim($name));
+        $scopes = $assignment->wilayahScopes ?? collect();
+        $village = '';
+        $sls = '';
 
+        $villageId = (int) ($detail->desa_kelurahan_id ?? 0);
+        $slsId = (int) ($detail->sls_id ?? 0);
+
+        if ($villageId > 0) {
+            $scope = $scopes->first(fn ($row) => (int) $row->desa_kelurahan_id === $villageId);
+            $village = trim((string) ($scope?->desaKelurahan?->nama_wilayah ?? ''));
+        }
+
+        if ($slsId > 0) {
+            $scope = $scopes->first(fn ($row) => (int) $row->sls_id === $slsId);
+            $sls = trim((string) ($scope?->sls?->nmsls ?? ''));
+        }
+
+        // Untuk scope level desa/kelurahan, detail masih harus cocok dengan desa
+        // yang ditugaskan. Untuk data lama, relasi master detail menjadi fallback.
+        if ($village === '') {
+            $village = trim((string) ($detail->desaKelurahan?->nama_wilayah ?? $detail->desa));
+        }
+        if ($sls === '') {
+            $sls = trim((string) ($detail->masterSls?->nmsls ?? ''));
+        }
+
+        return ['village' => $village, 'sls' => $sls];
+    }
+
+    private function leaderLabel(
+        string $name,
+        DetailProgress $detail,
+        Penugasan $assignment,
+        string $village,
+        array $slsParts
+    ): string {
+        $normalized = mb_strtolower(trim($name));
+        $district = trim((string) $assignment->kecamatan?->nama_kecamatan);
+        $sls = trim((string) ($slsParts['sls'] ?? ''));
+
+        if (str_contains($normalized, 'camat')) {
+            return 'Camat Kecamatan ' . $district;
+        }
         if (str_contains($normalized, 'kepala desa')) {
             return 'Kepala Desa ' . $village;
         }
@@ -520,6 +642,7 @@ class LpdContentBuilder
         $hasKonfirmasi = false;
         $hasPendataan = false;
         $custom = [];
+        $customSeen = [];
 
         foreach ($activities as $activity) {
             $name = trim((string) ($activity['name'] ?? ''));
@@ -535,7 +658,12 @@ class LpdContentBuilder
             } else {
                 $text = str_contains($normalized, 'lainnya') && $other !== '' ? $other : $name;
                 if ($text !== '') {
-                    $custom[] = rtrim($text, '. ') . '.';
+                    $sentence = rtrim(preg_replace('/\s+/u', ' ', $text) ?? $text, '. ') . '.';
+                    $key = mb_strtolower($sentence);
+                    if (!isset($customSeen[$key])) {
+                        $customSeen[$key] = true;
+                        $custom[] = $sentence;
+                    }
                 }
             }
         }

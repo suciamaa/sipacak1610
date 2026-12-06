@@ -27,20 +27,30 @@
             <span><i class="bi bi-person-badge"></i>{{ $penugasan->role }}</span>
         </div>
     </div>
-    @if($canWrite && $scope)
-        <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create', $penugasan) }}{{ $scope ? '?scope_id='.$scope->id : '' }}">
-            <i class="bi bi-plus-lg me-1"></i>Input Progress Harian
-        </a>
-    @elseif(!$canWrite)
-        <span class="badge text-bg-secondary p-2"><i class="bi bi-eye me-1"></i>Mode lihat saja — kegiatan nonaktif</span>
+    @if($canWrite)
+        @if($scope)
+            <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create', $penugasan) }}?scope_id={{ $scope->id }}">
+                <i class="bi bi-plus-lg me-1"></i>Input Progress Harian
+            </a>
+        @elseif(isset($assignedScopes) && $assignedScopes->count() === 1)
+            <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create', $penugasan) }}?scope_id={{ $assignedScopes->first()->id }}">
+                <i class="bi bi-plus-lg me-1"></i>Input Progress Harian
+            </a>
+        @elseif(isset($assignedScopes) && $assignedScopes->isNotEmpty())
+            <a class="btn btn-success progress-create-button" href="#assigned-region-card">
+                <i class="bi bi-plus-lg me-1"></i>Pilih Wilayah untuk Input Progress
+            </a>
+        @else
+            <span class="badge text-bg-warning p-2">Wilayah penugasan belum tersedia. Hubungi admin.</span>
+        @endif
     @else
-        <span class="text-secondary small">Pilih salah satu wilayah penugasan (SLS/Blok Sensus) untuk menginput progress.</span>
+        <span class="badge text-bg-secondary p-2"><i class="bi bi-eye me-1"></i>Mode lihat saja — kegiatan nonaktif</span>
     @endif
 </div>
 
 @if(!$scope && isset($assignedScopes) && $assignedScopes->isNotEmpty())
-    <section class="card p-3 p-lg-4 mb-4 assigned-region-card">
-        <div class="mb-3"><h5 class="mb-1">Daftar {{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} Penugasan</h5><p class="text-secondary mb-0">Pilih satu wilayah untuk membuka form progress khusus wilayah tersebut.</p></div>
+    <section id="assigned-region-card" class="card p-3 p-lg-4 mb-4 assigned-region-card">
+        <div class="mb-3"><h5 class="mb-1">Daftar {{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} Penugasan</h5><p class="text-secondary mb-0">Pilih satu {{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} untuk membuka form progress khusus wilayah tersebut.</p></div>
         <div class="assigned-region-list">
             @foreach($assignedScopes as $assignedScope)
                 <div class="assigned-region-item">
@@ -71,7 +81,7 @@
                     <th class="text-center">Jam Mulai</th>
                     <th class="text-center">Jam Selesai</th>
                     <th class="col-desa">Desa</th>
-                    <th class="col-sls">SLS / Blok</th>
+                    <th class="col-sls">{{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }}</th>
                     <th class="text-center col-aksi">Aksi</th>
                 </tr>
             </thead>

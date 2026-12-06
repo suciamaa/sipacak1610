@@ -488,17 +488,26 @@ class ProgressController extends Controller
             'details.*.koordinasi_items' => ['nullable', 'array', 'max:20'],
             'details.*.koordinasi_items.*.jam_mulai' => ['nullable', 'date_format:H:i'],
             'details.*.koordinasi_items.*.jam_selesai' => ['nullable', 'date_format:H:i'],
-            'details.*.koordinasi_items.*.pihak' => ['nullable', 'string', 'max:150'],
-            'details.*.koordinasi_items.*.uraian' => ['nullable', 'string', 'max:2000'],
+            'details.*.koordinasi_items.*.jabatan' => ['nullable', Rule::in(['Camat', 'Kepala Desa', 'Lurah', 'Ketua SLS'])],
+            'details.*.koordinasi_items.*.jenis_uraian' => ['nullable', 'array'],
+            'details.*.koordinasi_items.*.jenis_uraian.*' => ['string', Rule::in(['tujuan', 'informasi', 'hasil', 'kesepakatan'])],
+            'details.*.koordinasi_items.*.uraian_tujuan' => ['nullable', 'string', 'max:2000'],
+            'details.*.koordinasi_items.*.uraian_informasi' => ['nullable', 'string', 'max:2000'],
+            'details.*.koordinasi_items.*.uraian_hasil' => ['nullable', 'string', 'max:2000'],
+            'details.*.koordinasi_items.*.uraian_kesepakatan' => ['nullable', 'string', 'max:2000'],
             // Jenis Kegiatan sekarang memakai daftar kegiatan dinamis:
             // details[*].kegiatan_items[*].{jam_mulai,jam_selesai,uraian}.
             // Field tunggal kegiatan_jam_mulai/jam_selesai sudah tidak dikirim form.
             'details.*.kegiatan_items' => ['required', 'array', 'min:1'],
             'details.*.kegiatan_items.*.jam_mulai' => ['required', 'date_format:H:i'],
             'details.*.kegiatan_items.*.jam_selesai' => ['required', 'date_format:H:i'],
-            'details.*.kegiatan_items.*.uraian' => ['required', 'string', 'min:150', 'max:2000'],
+            'details.*.kegiatan_items.*.jenis' => ['nullable', 'array'],
+            'details.*.kegiatan_items.*.jenis.*' => ['string', Rule::in(['pemutakhiran', 'pendataan'])],
+            'details.*.kegiatan_items.*.uraian_pemutakhiran' => ['nullable', 'string', 'max:2000'],
+            'details.*.kegiatan_items.*.uraian_pendataan' => ['nullable', 'string', 'max:2000'],
             'details.*.output_jenis' => ['required', 'array', 'min:1'],
-            'details.*.output_jenis.*' => ['required', 'string', 'in:listing,pendataan,pendampingan,pemeriksaan'],
+            'details.*.output_jenis.*' => ['required', 'string', 'in:listing,pemutakhiran,pendataan,pendampingan,pemeriksaan'],
+            'details.*.status_pemutakhiran' => ['nullable', Rule::in(['Belum', 'Sudah'])],
             // Output disimpan satu kali pada setiap detail SLS, terpisah dari daftar kegiatan.
             // Input jumlah untuk output yang tidak dicentang boleh kosong.
             'details.*.output_jumlah' => ['nullable', 'array'],
@@ -513,9 +522,9 @@ class ProgressController extends Controller
             'solusi' => ['required', 'string', 'min:150', 'max:5000'],
             'foto' => ['nullable', 'array', 'max:' . self::MAX_PHOTOS],
             'kategori_foto' => ['nullable', 'array'],
-            'kategori_foto.*' => ['required', Rule::in(['kepala_desa', 'ketua_sls', 'responden'])],
+            'kategori_foto.*' => ['required', Rule::in(['kepala_desa', 'ketua_sls', 'responden', 'umum'])],
             'kategori_dokumentasi' => ['nullable', 'array'],
-            'kategori_dokumentasi.*' => ['required', Rule::in(['kepala_desa', 'ketua_sls', 'responden'])],
+            'kategori_dokumentasi.*' => ['required', Rule::in(['kepala_desa', 'ketua_sls', 'responden', 'umum'])],
             'foto.*' => ['image', 'mimes:jpg,jpeg,png', 'max:250'],
             'hapus_dokumentasi' => ['nullable', 'array'],
             'hapus_dokumentasi.*' => ['integer', 'exists:dokumentasi,id'],
@@ -538,9 +547,7 @@ class ProgressController extends Controller
             'details.*.kegiatan_items.required' => 'Tambahkan minimal satu Jenis Kegiatan.',
             'details.*.kegiatan_items.*.jam_mulai.required' => 'Jam mulai setiap Jenis Kegiatan wajib diisi.',
             'details.*.kegiatan_items.*.jam_selesai.required' => 'Jam selesai setiap Jenis Kegiatan wajib diisi.',
-            'details.*.kegiatan_items.*.uraian.required' => 'Uraian setiap Jenis Kegiatan wajib diisi.',
-            'details.*.kegiatan_items.*.uraian.min' => 'Uraian setiap Jenis Kegiatan minimal 150 karakter.',
-            'details.*.output_jenis.required' => 'Pilih minimal satu jenis output yang sesuai dengan peran petugas.',
+                        'details.*.output_jenis.required' => 'Pilih minimal satu jenis output yang sesuai dengan peran petugas.',
             'details.*.output_jenis.*.required' => 'Jenis output wajib dipilih.',
             'details.*.output_jumlah.*.integer' => 'Jumlah output harus berupa angka bulat.',
             'details.*.output_jumlah.*.min' => 'Jumlah output tidak boleh kurang dari 0.',
@@ -630,79 +637,99 @@ class ProgressController extends Controller
                     $this->validationError("details.$index.sub_sls_id", 'Lokasi yang dipilih berada di luar cakupan wilayah penugasan Anda.');
                 }
             }
-            $allowedOutputs = $penugasan->role === 'PPL' ? ['listing', 'pendataan'] : ['pendampingan', 'pemeriksaan'];
+            $allowedOutputs = $penugasan->role === 'PPL' ? ['pemutakhiran', 'listing', 'pendataan'] : ['pendampingan', 'pemeriksaan'];
             $selectedOutputs = array_values(array_unique($detailData['output_jenis'] ?? []));
             if (!$selectedOutputs || array_diff($selectedOutputs, $allowedOutputs)) {
                 $this->validationError("details.$index.output_jenis", 'Pilih minimal satu jenis output yang sesuai dengan peran petugas.');
             }
+            // Kompatibilitas nilai lama listing: tetap dibaca, lalu dinormalisasi ke pemutakhiran.
+            if ($penugasan->role === 'PPL' && in_array('listing', $selectedOutputs, true)) {
+                $selectedOutputs = array_values(array_unique(array_map(fn ($key) => $key === 'listing' ? 'pemutakhiran' : $key, $selectedOutputs)));
+            }
             $outputCounts = [];
             foreach ($selectedOutputs as $outputKey) {
-                $count = $detailData['output_jumlah'][$outputKey] ?? null;
-                if ($count === null || $count === '' || filter_var($count, FILTER_VALIDATE_INT) === false || (int)$count < 0) {
+                $rawCount = $detailData['output_jumlah'][$outputKey] ?? ($outputKey === 'pemutakhiran' ? ($detailData['output_jumlah']['listing'] ?? null) : null);
+                if ($rawCount === null || $rawCount === '' || filter_var($rawCount, FILTER_VALIDATE_INT) === false || (int)$rawCount < 0) {
                     $this->validationError("details.$index.output_jumlah.$outputKey", 'Jumlah untuk setiap output yang dicentang wajib diisi dengan angka 0 atau lebih.');
                 }
-                $outputCounts[$outputKey] = (int)$count;
+                $outputCounts[$outputKey] = (int)$rawCount;
+            }
+            if ($penugasan->role === 'PPL' && in_array('pemutakhiran', $selectedOutputs, true)) {
+                $status = $detailData['status_pemutakhiran'] ?? null;
+                if (!in_array($status, ['Belum', 'Sudah'], true)) {
+                    $this->validationError("details.$index.status_pemutakhiran", 'Pilih status penyelesaian pemutakhiran.');
+                }
+                $outputCounts['status_pemutakhiran'] = $status;
             }
             $data['details'][$index]['output_rincian'] = $outputCounts;
             $data['details'][$index]['jumlah_responden'] = $outputCounts['pendataan'] ?? 0;
             $data['details'][$index]['jumlah_responden_diawasi'] = $outputCounts['pendampingan'] ?? 0;
             $data['details'][$index]['jumlah_dokumen_diperiksa'] = $outputCounts['pemeriksaan'] ?? 0;
             $outputLabels = [
-                'listing' => 'Pemutakhiran: ' . ($outputCounts['listing'] ?? 0) . ' SLS/BS',
+                'pemutakhiran' => 'Pemutakhiran: ' . ($outputCounts['pemutakhiran'] ?? 0) . ' Rumah Tangga',
                 'pendataan' => 'Pendataan: ' . ($outputCounts['pendataan'] ?? 0) . ' Responden',
                 'pendampingan' => 'Pendampingan Pendataan Responden: ' . ($outputCounts['pendampingan'] ?? 0) . ' SLS/BS',
                 'pemeriksaan' => 'Pemeriksaan Dokumen: ' . ($outputCounts['pemeriksaan'] ?? 0) . ' Responden',
             ];
             $data['details'][$index]['output_uraian'] = implode('; ', array_map(fn ($key) => $outputLabels[$key], $selectedOutputs));
-            unset($data['details'][$index]['output_jenis'], $data['details'][$index]['output_jumlah']);
+            unset($data['details'][$index]['output_jenis'], $data['details'][$index]['output_jumlah'], $data['details'][$index]['status_pemutakhiran']);
 
             $items = array_values($detailData['kegiatan_items'] ?? []);
-            if (!$items) $this->validationError("details.$index.kegiatan_items", 'Tambahkan minimal satu jenis kegiatan.');
-            $starts = []; $ends = []; $descriptions = [];
+            if (!$items) $this->validationError("details.$index.kegiatan_items", 'Tambahkan minimal satu item Jenis Kegiatan.');
+            $starts = []; $ends = []; $normalizedActivities = []; $descriptions = [];
             foreach ($items as $itemIndex => $item) {
                 $startTime = $item['jam_mulai'] ?? ''; $endTime = $item['jam_selesai'] ?? '';
-                if ($endTime < $startTime) $this->validationError("details.$index.kegiatan_items.$itemIndex.jam_selesai", 'Jam selesai tidak boleh lebih awal daripada jam mulai.');
+                if (!$startTime || !$endTime) $this->validationError("details.$index.kegiatan_items.$itemIndex.jam_mulai", 'Jam mulai dan selesai kegiatan wajib diisi.');
+                if ($endTime <= $startTime) $this->validationError("details.$index.kegiatan_items.$itemIndex.jam_selesai", 'Jam selesai tidak boleh sama atau lebih awal daripada jam mulai.');
                 if ($startTime < '13:00' && $endTime > '12:00') $this->validationError("details.$index.kegiatan_items.$itemIndex.jam_mulai", 'Kegiatan tidak boleh berlangsung pada waktu istirahat pukul 12.00–13.00.');
-                $starts[] = $startTime; $ends[] = $endTime; $descriptions[] = trim((string)($item['uraian'] ?? ''));
+                $types = array_values(array_unique($item['jenis'] ?? []));
+                if (!$types && !empty($item['uraian'])) { $types = ['pemutakhiran']; $item['uraian_pemutakhiran'] = $item['uraian']; }
+                if (!$types || array_diff($types, ['pemutakhiran', 'pendataan'])) $this->validationError("details.$index.kegiatan_items.$itemIndex.jenis", 'Pilih Pemutakhiran dan/atau Pendataan untuk setiap kegiatan.');
+                $normalized = ['jam_mulai' => $startTime, 'jam_selesai' => $endTime, 'jenis' => $types];
+                foreach ($types as $type) {
+                    $field = 'uraian_' . $type;
+                    $prefix = $type === 'pemutakhiran' ? 'Melakukan pemutakhiran' : 'Melaksanakan Pendataan';
+                    $description = trim((string)($item[$field] ?? ''));
+                    $description = preg_replace('/^' . preg_quote($prefix, '/') . '\s*/iu', '', $description);
+                    if (mb_strlen($description) < 150) $this->validationError("details.$index.kegiatan_items.$itemIndex.$field", 'Uraian ' . ucfirst($type) . ' minimal 150 karakter di luar awalan otomatis.');
+                    $normalized[$field] = $prefix . ' ' . $description;
+                    $descriptions[] = $normalized[$field];
+                }
+                $starts[] = $startTime; $ends[] = $endTime; $normalizedActivities[] = $normalized;
             }
-            $data['details'][$index]['kegiatan_rincian'] = $items;
+            $data['details'][$index]['kegiatan_rincian'] = $normalizedActivities;
             $data['details'][$index]['kegiatan_jam_mulai'] = min($starts);
             $data['details'][$index]['kegiatan_jam_selesai'] = max($ends);
-            $data['details'][$index]['kegiatan_uraian'] = implode("
-
-", $descriptions);
+            $data['details'][$index]['kegiatan_uraian'] = implode("\n\n", $descriptions);
             unset($data['details'][$index]['kegiatan_items']);
 
-            // Koordinasi bersifat opsional dan dapat terdiri dari beberapa pihak yang ditemui.
-            $coordinationItems = array_values(array_filter($detailData['koordinasi_items'] ?? [], function ($item) {
-                return trim((string) ($item['pihak'] ?? '')) !== ''
-                    || trim((string) ($item['uraian'] ?? '')) !== ''
-                    || !empty($item['jam_mulai']) || !empty($item['jam_selesai']);
-            }));
-            $coordinationStarts = []; $coordinationEnds = []; $coordinationDescriptions = [];
-            foreach ($coordinationItems as $coordIndex => $coord) {
-                if (empty($coord['jam_mulai']) || empty($coord['jam_selesai']) || trim((string) ($coord['pihak'] ?? '')) === '' || trim((string) ($coord['uraian'] ?? '')) === '') {
-                    $this->validationError("details.$index.koordinasi_items.$coordIndex.uraian", 'Lengkapi nama pihak yang ditemui, jam mulai, jam selesai, dan uraian untuk setiap koordinasi yang diisi.');
+            // Koordinasi opsional; setiap item aktif harus lengkap dan terstruktur.
+            $rawCoordination = array_values($detailData['koordinasi_items'] ?? []);
+            $coordinationItems = []; $coordinationStarts = []; $coordinationEnds = []; $coordinationDescriptions = [];
+            foreach ($rawCoordination as $coordIndex => $coord) {
+                $types = array_values(array_unique($coord['jenis_uraian'] ?? []));
+                $jabatan = trim((string)($coord['jabatan'] ?? $coord['pihak'] ?? ''));
+                $hasAny = $jabatan !== '' || !empty($coord['jam_mulai']) || !empty($coord['jam_selesai']) || $types !== [];
+                foreach (['tujuan','informasi','hasil','kesepakatan'] as $type) if (trim((string)($coord['uraian_'.$type] ?? '')) !== '') $hasAny = true;
+                if (!$hasAny) continue;
+                if (empty($coord['jam_mulai']) || empty($coord['jam_selesai']) || !in_array($jabatan, ['Camat','Kepala Desa','Lurah','Ketua SLS'], true) || !$types) {
+                    $this->validationError("details.$index.koordinasi_items.$coordIndex.jabatan", 'Lengkapi jam mulai, jam selesai, jabatan, dan minimal satu jenis uraian koordinasi.');
                 }
-                if (mb_strlen(trim((string) $coord['uraian'])) < 150) {
-                    $this->validationError("details.$index.koordinasi_items.$coordIndex.uraian", 'Uraian koordinasi wajib minimal 150 karakter.');
+                if ($coord['jam_selesai'] <= $coord['jam_mulai']) $this->validationError("details.$index.koordinasi_items.$coordIndex.jam_selesai", 'Jam selesai koordinasi harus setelah jam mulai.');
+                if ($coord['jam_mulai'] < '13:00' && $coord['jam_selesai'] > '12:00') $this->validationError("details.$index.koordinasi_items.$coordIndex.jam_mulai", 'Koordinasi tidak boleh berlangsung pada waktu istirahat pukul 12.00–13.00.');
+                $normalized = ['jam_mulai' => $coord['jam_mulai'], 'jam_selesai' => $coord['jam_selesai'], 'jabatan' => $jabatan, 'jenis_uraian' => $types];
+                foreach ($types as $type) {
+                    $description = trim((string)($coord['uraian_'.$type] ?? ''));
+                    if ($description === '') $this->validationError("details.$index.koordinasi_items.$coordIndex.uraian_$type", 'Uraian ' . $type . ' wajib diisi karena checkbox dipilih.');
+                    $normalized['uraian_'.$type] = $description;
+                    $coordinationDescriptions[] = $jabatan . ': ' . $description;
                 }
-                if ($coord['jam_selesai'] < $coord['jam_mulai']) {
-                    $this->validationError("details.$index.koordinasi_items.$coordIndex.jam_selesai", 'Jam selesai koordinasi tidak boleh lebih awal daripada jam mulai.');
-                }
-                if ($coord['jam_mulai'] < '13:00' && $coord['jam_selesai'] > '12:00') {
-                    $this->validationError("details.$index.koordinasi_items.$coordIndex.jam_mulai", 'Koordinasi tidak boleh berlangsung pada waktu istirahat pukul 12.00–13.00.');
-                }
-                $coordinationStarts[] = $coord['jam_mulai'];
-                $coordinationEnds[] = $coord['jam_selesai'];
-                $coordinationDescriptions[] = trim((string) $coord['pihak']) . ': ' . trim((string) $coord['uraian']);
+                $coordinationStarts[] = $coord['jam_mulai']; $coordinationEnds[] = $coord['jam_selesai']; $coordinationItems[] = $normalized;
             }
             $data['details'][$index]['koordinasi_rincian'] = $coordinationItems;
             $data['details'][$index]['koordinasi_jam_mulai'] = $coordinationStarts ? min($coordinationStarts) : null;
             $data['details'][$index]['koordinasi_jam_selesai'] = $coordinationEnds ? max($coordinationEnds) : null;
-            $data['details'][$index]['koordinasi_uraian'] = $coordinationDescriptions ? implode("
-
-", $coordinationDescriptions) : null;
+            $data['details'][$index]['koordinasi_uraian'] = $coordinationDescriptions ? implode("\n\n", $coordinationDescriptions) : null;
             unset($data['details'][$index]['koordinasi_items']);
 
             foreach (['perjalanan' => 'Perjalanan'] as $prefix => $label) {
@@ -843,30 +870,6 @@ class ProgressController extends Controller
             $this->validationError('foto', 'Tambahkan minimal 1 foto dokumentasi.');
         }
 
-        $categoryCounts = ['kepala_desa' => 0, 'ketua_sls' => 0, 'responden' => 0];
-        if ($currentProgress) {
-            $keptPhotos = Dokumentasi::whereHas('detail', fn ($query) => $query->where('progress_id', $currentProgress->id))
-                ->whereNotIn('id', $deleteIds)->get();
-            foreach ($keptPhotos as $photo) {
-                $category = $existingPhotoCategories[$photo->id] ?? $photo->kategori_dokumentasi;
-                if (isset($categoryCounts[$category])) $categoryCounts[$category]++;
-            }
-        }
-        foreach (($data['foto'] ?? []) as $fileIndex => $file) {
-            $category = $photoCategories[$fileIndex] ?? null;
-            if (isset($categoryCounts[$category])) $categoryCounts[$category]++;
-        }
-        $categoryLabels = [
-            'kepala_desa' => 'Kepala Desa/Lurah',
-            'ketua_sls' => 'Ketua SLS/RT',
-            'responden' => 'Responden',
-        ];
-        $minimums = ['kepala_desa' => 1, 'ketua_sls' => 1, 'responden' => 3];
-        foreach ($minimums as $category => $minimum) {
-            if ($categoryCounts[$category] < $minimum) {
-                $this->validationError('foto', 'Dokumentasi bersama ' . $categoryLabels[$category] . ' minimal ' . $minimum . ' foto.');
-            }
-        }
 
         foreach ($data['details'] as $index => $detailData) {
             $existingDetail = $existingDetails[$index] ?? null;

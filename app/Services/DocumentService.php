@@ -4,15 +4,16 @@ use App\Models\{Penugasan,ProgressHarian,Lpd,Kwitansi,AdministrasiKwitansi};
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 class DocumentService {
- public const LPD_LAYOUT_VERSION = '20261204-v37';
+ public const LPD_LAYOUT_VERSION = '20261206-v39';
  public function lpd(Penugasan $assignment,ProgressHarian $progress):Lpd {
-  $assignment->loadMissing('petugas.user','kegiatan','kecamatan');
+  $assignment->loadMissing('petugas.user','kegiatan','kecamatan','wilayahScopes.desaKelurahan','wilayahScopes.sls','wilayahScopes.subSls');
   $progress->loadMissing(
    'details.dokumentasi',
    'details.uraian.master',
    'details.permasalahan.master',
    'details.masterSls',
    'details.masterSubSls',
+   'details.desaKelurahan',
    'uraian.master',
    'permasalahan.master'
   );

@@ -75,7 +75,7 @@
                 <div class="mon-region">
                     <div class="mon-region-head">
                         <span class="mon-region-no">{{ $loop->iteration }}</span>
-                        <div class="mon-region-name"><strong>{{ $d->desa }}</strong><small>SLS {{ $d->sls }}</small></div>
+                        <div class="mon-region-name"><strong>{{ $d->desa }}</strong><small>{{ ($d->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus ' . ($d->blok_sensus ?: $d->sls) : 'SLS ' . $d->sls }}</small></div>
                         <span class="mon-time"><i class="bi bi-clock"></i>{{ substr($d->jam_mulai, 0, 5) }}–{{ substr($d->jam_selesai, 0, 5) }}</span>
                     </div>
 
@@ -86,10 +86,12 @@
                     @endif
 
                     @php
+                        $coordRows = is_array($d->koordinasi_rincian) ? $d->koordinasi_rincian : [];
+                        $activityRows = is_array($d->kegiatan_rincian) ? $d->kegiatan_rincian : [];
                         $freeActivities = array_filter([
                             ['Perjalanan', $d->perjalanan_jam_mulai, $d->perjalanan_jam_selesai, $d->perjalanan_uraian],
-                            ['Koordinasi Penguasa Wilayah', $d->koordinasi_jam_mulai, $d->koordinasi_jam_selesai, $d->koordinasi_uraian],
-                            ['Jenis Kegiatan', $d->kegiatan_jam_mulai, $d->kegiatan_jam_selesai, $d->kegiatan_uraian],
+                            ...($coordRows ? [] : [['Koordinasi Penguasa Wilayah', $d->koordinasi_jam_mulai, $d->koordinasi_jam_selesai, $d->koordinasi_uraian]]),
+                            ...($activityRows ? [] : [['Jenis Kegiatan', $d->kegiatan_jam_mulai, $d->kegiatan_jam_selesai, $d->kegiatan_uraian]]),
                         ], fn ($a) => filled($a[3]));
                     @endphp
                     @if(count($freeActivities) || filled($d->output_uraian))
@@ -97,7 +99,23 @@
                         @foreach($freeActivities as [$label, $start, $end, $text])
                         <p><strong>{{ $label }}</strong> ({{ substr((string) $start, 0, 5) }}–{{ substr((string) $end, 0, 5) }}): {{ $text }}</p>
                         @endforeach
-                        @if(filled($d->output_uraian))<p><strong>Output Kegiatan</strong>: {{ $d->output_uraian }}</p>@endif
+                                                @foreach($coordRows as $coordIndex => $coord)
+                            <p><strong>Koordinasi {{ $coordIndex + 1 }} ({{ substr((string)($coord['jam_mulai'] ?? ''),0,5) }}–{{ substr((string)($coord['jam_selesai'] ?? ''),0,5) }}) · {{ $coord['jabatan'] ?? $coord['pihak'] ?? 'Penguasa Wilayah' }}</strong></p>
+                            @foreach(($coord['jenis_uraian'] ?? []) as $type)<p>{{ $coord['uraian_'.$type] ?? '' }}</p>@endforeach
+                        @endforeach
+                        @foreach($activityRows as $activityIndex => $activity)
+                            <p><strong>Kegiatan {{ $activityIndex + 1 }} ({{ substr((string)($activity['jam_mulai'] ?? ''),0,5) }}–{{ substr((string)($activity['jam_selesai'] ?? ''),0,5) }})</strong></p>
+                            @if(!empty($activity['uraian_pemutakhiran']))<p>{{ $activity['uraian_pemutakhiran'] }}</p>@endif
+                            @if(!empty($activity['uraian_pendataan']))<p>{{ $activity['uraian_pendataan'] }}</p>@endif
+                        @endforeach
+                        @php $outputRows = is_array($d->output_rincian) ? $d->output_rincian : []; @endphp
+                        @if(array_key_exists('pemutakhiran', $outputRows))
+                            <p><strong>Output Pemutakhiran</strong>: {{ $outputRows['pemutakhiran'] }} Rumah Tangga · Status: {{ $outputRows['status_pemutakhiran'] ?? 'Belum tercatat' }}</p>
+                        @elseif(array_key_exists('listing', $outputRows))
+                            <p><strong>Output Pemutakhiran (data lama)</strong>: {{ $outputRows['listing'] }} {{ ($d->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'BS' : 'SLS' }}</p>
+                        @endif
+                        @if(array_key_exists('pendataan', $outputRows))<p><strong>Output Pendataan</strong>: {{ $outputRows['pendataan'] }} Responden</p>@endif
+                        @if(filled($d->output_uraian) && ($penugasan->role !== 'PPL' || !$outputRows))<p><strong>Output Kegiatan</strong>: {{ $d->output_uraian }}</p>@endif
                     </div></div>
                     @endif
 
@@ -112,7 +130,7 @@
                     @if($d->dokumentasi->isNotEmpty())
                     <div class="mon-photos">
                         @foreach($d->dokumentasi as $doc)
-                        <a class="mon-photo" href="{{ route('admin.monitoring.preview', [$kegiatan, $doc]) }}" data-lightbox data-download="{{ route('admin.monitoring.file', [$kegiatan, $doc]) }}" data-caption="{{ $d->desa }} · SLS {{ $d->sls }} — {{ $progress->tanggal->translatedFormat('d F Y') }}" title="Klik untuk memperbesar">
+                        <a class="mon-photo" href="{{ route('admin.monitoring.preview', [$kegiatan, $doc]) }}" data-lightbox data-download="{{ route('admin.monitoring.file', [$kegiatan, $doc]) }}" data-caption="{{ $d->desa }} · {{ ($d->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus ' . ($d->blok_sensus ?: $d->sls) : 'SLS ' . $d->sls }} — {{ $progress->tanggal->translatedFormat('d F Y') }}" title="Klik untuk memperbesar">
                             <img src="{{ route('admin.monitoring.preview', [$kegiatan, $doc]) }}" alt="Dokumentasi {{ $d->desa }}" loading="lazy">
                             <span class="mon-photo-zoom"><i class="bi bi-arrows-fullscreen"></i></span>
                         </a>
