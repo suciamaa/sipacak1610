@@ -100,22 +100,22 @@
                     <ul class="pt-list">
                         @forelse($tab['items'] as $item)
                             @php
-                                $mulai = $item->tanggal_mulai->copy()->startOfDay();
-                                $selesai = $item->tanggal_selesai->copy()->startOfDay();
-                                $total = max(1, $mulai->diffInDays($selesai));
-                                $elapsed = $today->lt($mulai) ? 0 : ($today->gt($selesai) ? $total : $mulai->diffInDays($today));
+                                $mulai = $item->tanggal_mulai?->copy()->startOfDay();
+                                $selesai = $item->tanggal_selesai?->copy()->startOfDay();
+                                $total = ($mulai && $selesai) ? max(1, $mulai->diffInDays($selesai)) : 1;
+                                $elapsed = (!$mulai || !$selesai) ? 0 : ($today->lt($mulai) ? 0 : ($today->gt($selesai) ? $total : $mulai->diffInDays($today)));
                                 $persen = (int) round(min(1, max(0, $elapsed / $total)) * 100);
-                                $sisa = (int) $today->diffInDays($selesai, false);
-                                $lagi = (int) $today->diffInDays($mulai, false);
-                                $belumMulai = $today->lt($mulai);
-                                $sudahBerakhir = $today->gt($selesai);
+                                $sisa = $selesai ? (int) $today->diffInDays($selesai, false) : null;
+                                $lagi = $mulai ? (int) $today->diffInDays($mulai, false) : null;
+                                $belumMulai = $mulai && $today->lt($mulai);
+                                $sudahBerakhir = $selesai && $today->gt($selesai);
                                 $aktif = $item->periode_aktif;
-                                $keterangan = $item->type === 'sub_group'
-                                    ? 'Periode mengikuti Sub Kegiatan'
-                                    : ($belumMulai ? 'Mulai '.$lagi.' hari lagi' : ($sudahBerakhir ? 'Periode berakhir' : ($sisa === 0 ? 'Berakhir hari ini' : 'Sisa '.$sisa.' hari')));
-                                $statusLabel = $aktif ? 'Aktif' : ($belumMulai ? 'Belum dimulai' : 'Sudah berakhir');
+                                $keterangan = (!$mulai || !$selesai) ? 'Tanggal kegiatan belum ditentukan'
+                                    : ($item->type === 'sub_group' ? 'Periode mengikuti Sub Kegiatan'
+                                    : ($belumMulai ? 'Mulai '.$lagi.' hari lagi' : ($sudahBerakhir ? 'Periode berakhir' : ($sisa === 0 ? 'Berakhir hari ini' : 'Sisa '.$sisa.' hari'))));
+                                $statusLabel = $aktif ? 'Aktif' : ($belumMulai ? 'Belum dimulai' : ($sudahBerakhir ? 'Sudah berakhir' : 'Nonaktif'));
                             @endphp
-                            <li class="pt-item" data-role="{{ $item->role }}" data-late="{{ $aktif && $sisa >= 0 && $sisa <= 3 ? 1 : 0 }}" style="--p:{{ $persen }}%">
+                            <li class="pt-item" data-role="{{ $item->role }}" data-late="{{ $aktif && $sisa !== null && $sisa >= 0 && $sisa <= 3 ? 1 : 0 }}" style="--p:{{ $persen }}%">
                                 <div>
                                     <h3 class="pt-name">{{ $item->kegiatan->nama_kegiatan }}</h3>
                                     <div class="pt-meta">
@@ -123,7 +123,10 @@
                                         @if($item->type === 'sub_group')
                                             <span><i class="bi bi-diagram-3"></i>{{ $item->assignments->count() }} Sub Kegiatan ditugaskan</span>
                                         @else
-                                            <span><i class="bi bi-geo-alt"></i>{{ $item->assignment->kecamatan->nama_kecamatan }}</span>
+                                            <span><i class="bi bi-geo-alt"></i>{{ $item->assignment->kecamatan?->nama_kecamatan ?? 'Kecamatan belum tersedia' }}</span>
+                                            @if($item->assignment->wilayahScopes->isNotEmpty())
+                                                <span title="Wilayah penugasan"><i class="bi bi-map"></i>{{ $item->assignment->wilayahScopes->map(fn($scope) => ($scope->desaKelurahan?->nama_wilayah ?? 'Wilayah') . ' · ' . ($scope->blok_sensus ? 'BS '.$scope->blok_sensus : ($scope->subSls ? 'Sub-SLS '.$scope->subSls->nmsubsls : 'SLS '.($scope->sls?->nmsls ?? ''))))->unique()->implode(', ') }}</span>
+                                            @endif
                                         @endif
                                     </div>
                                 </div>
@@ -132,7 +135,7 @@
                                         @if($item->type === 'sub_group')
                                             <b>Periode Sub Kegiatan</b>
                                         @else
-                                            <b>{{ $mulai->format('d/m/Y') }} – {{ $selesai->format('d/m/Y') }}</b>
+                                            <b>{{ $mulai && $selesai ? $mulai->format('d/m/Y').' – '.$selesai->format('d/m/Y') : 'Tanggal belum ditentukan' }}</b>
                                         @endif
                                         <span>{{ $keterangan }}</span>
                                     </div>

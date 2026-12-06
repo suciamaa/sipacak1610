@@ -11,6 +11,22 @@ class PenugasanController extends Controller {
   if($subId){$sub=$kegiatan->subKegiatan()->findOrFail($subId);view()->share('subKegiatan',$sub);}
   $kegiatan->load('roles');
   $mode = $kegiatan->jenis_data_wilayah ?? 'sls';
+  // Pulihkan pilihan dari database untuk konteks kegiatan/sub-kegiatan yang sedang dibuka.
+  $existingAssignments = Penugasan::with(['wilayahScopes.desaKelurahan', 'wilayahScopes.sls', 'wilayahScopes.subSls'])
+   ->where('kegiatan_id', $kegiatan->id)->where('sub_kegiatan_id', $subId)->get()
+   ->groupBy('petugas_id')->map(function ($assignments) use ($mode) {
+    $assignment = $assignments->first();
+    $tokens = $assignment->wilayahScopes->map(function ($scope) use ($mode) {
+     if ($mode === 'blok_sensus' && $scope->blok_sensus !== null) {
+      $json = json_encode(['desa' => $scope->desaKelurahan?->nama_wilayah ?? '', 'blok_sensus' => $scope->blok_sensus], JSON_UNESCAPED_UNICODE);
+      return 'bs-' . rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+     }
+     if ($scope->sub_sls_id) return 'sub-' . $scope->sub_sls_id;
+     return $scope->sls_id ? 'sls-' . $scope->sls_id : null;
+    })->filter()->values();
+    return ['role' => $assignment->role, 'kecamatan_id' => $assignment->kecamatan_id,
+     'desa_kelurahan_id' => $assignment->wilayahScopes->first()?->desa_kelurahan_id, 'wilayah_id' => $tokens];
+   });
   $petugas=Petugas::with('user')->whereHas('user',fn($q)=>$q->where('role','petugas'))->orderBy('nama_lengkap')->get();
   $kecamatan=Kecamatan::orderBy('nama_kecamatan')->get();
   $wilayahMaster=MasterDesaKelurahan::with(['kecamatan', 'sls.subSls'])->orderBy('nama_wilayah')->get();
@@ -24,7 +40,7 @@ class PenugasanController extends Controller {
      })->values();
    return ['id'=>$desa->id,'kecamatan_id'=>$desa->kecamatan_id,'label'=>ucfirst($desa->jenis_wilayah).' '.$desa->nama_wilayah,'items'=>$items];
   })->values();
-  return view('admin.penugasan.create',compact('kegiatan','petugas','kecamatan','wilayahJson','mode'));
+  return view('admin.penugasan.create',compact('kegiatan','petugas','kecamatan','wilayahJson','mode','existingAssignments'));
  }
  public function store(Request $r,Kegiatan $kegiatan){
   $subId=$r->input('sub_kegiatan_id');if($subId){$kegiatan->subKegiatan()->findOrFail($subId);}
@@ -86,10 +102,15 @@ class PenugasanController extends Controller {
     $assignment=Penugasan::firstOrCreate(['kegiatan_id'=>$kegiatan->id,'sub_kegiatan_id'=>$subId,'petugas_id'=>$row['petugas_id'],'kecamatan_id'=>$row['kecamatan_id']],['role'=>$row['role']]);
     if($assignment->wasRecentlyCreated){$created++;ActivityLog::create(['user_id'=>$r->user()->id,'aksi'=>'assign','entitas'=>'penugasan','entitas_id'=>$assignment->id,'data_sesudah'=>$assignment->toArray(),'ip_address'=>$r->ip()]);}
     else{$duplicates++;$assignment->update(['role'=>$row['role']]);}
-    // Jangan biarkan sisa scope dari mode wilayah yang berbeda tercampur.
-    if($mode==='blok_sensus') $assignment->wilayahScopes()->whereNull('blok_sensus')->delete();
-    else $assignment->wilayahScopes()->whereNotNull('blok_sensus')->delete();
-    foreach($scopeRows as $scope){PenugasanWilayah::firstOrCreate(['penugasan_id'=>$assignment->id]+$scope);}
+    // Sinkronkan hanya scope assignment yang sedang diedit; assignment lain tetap utuh.
+    $keptScopeIds=[];
+    foreach($scopeRows as $scope){
+     $saved=PenugasanWilayah::firstOrCreate(['penugasan_id'=>$assignment->id]+$scope);
+     $keptScopeIds[]=$saved->id;
+    }
+    $staleScopes=$assignment->wilayahScopes();
+    if($keptScopeIds) $staleScopes->whereNotIn('id',$keptScopeIds)->delete();
+    else $staleScopes->delete();
    }
   });
   return $subId ? redirect()->route('admin.kegiatan.sub-kegiatan.show',[$kegiatan,$subId])->with('status',"{$created} penugasan ditambahkan; {$duplicates} penugasan yang sudah ada diperbarui/dilewati.") : redirect()->route('admin.kegiatan.show',$kegiatan)->with('status',"{$created} penugasan ditambahkan; {$duplicates} penugasan yang sudah ada diperbarui/dilewati.");

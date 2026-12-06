@@ -34,8 +34,7 @@ class ProgressController extends Controller
             abort_unless($penugasan->petugas()->where('user_id', auth()->id())->exists(), 404);
         }
         $penugasan->loadMissing(['kegiatan.subKegiatan', 'subKegiatan']);
-        // Jika kegiatan sudah memakai Sub Kegiatan, penugasan tanpa relasi Sub Kegiatan tidak boleh membuka progress langsung.
-        abort_if($penugasan->kegiatan?->subKegiatan?->isNotEmpty() && !$penugasan->subKegiatan, 404);
+        // Assignment langsung pada kegiatan dan assignment pada sub-kegiatan sama-sama valid.
         abort_if($penugasan->subKegiatan && (int) $penugasan->subKegiatan->kegiatan_id !== (int) $penugasan->kegiatan_id, 404);
     }
 
@@ -141,6 +140,7 @@ class ProgressController extends Controller
     private function ensureOpen(Penugasan $penugasan): void
     {
         $penugasan->loadMissing(['kegiatan', 'subKegiatan']);
+        abort_unless($penugasan->status_penugasan === 'aktif', 403, 'Penugasan sedang nonaktif. Data hanya dapat dilihat.');
         abort_unless($penugasan->kegiatan && $penugasan->kegiatan->status === 'aktif', 403, 'Kegiatan sedang nonaktif. Data hanya dapat dilihat.');
         if ($penugasan->subKegiatan) {
             abort_unless($penugasan->subKegiatan->status === 'aktif', 403, 'Sub Kegiatan sedang nonaktif. Data hanya dapat dilihat.');
@@ -151,7 +151,7 @@ class ProgressController extends Controller
     {
         $this->owned($penugasan);
         $penugasan->load('kegiatan', 'subKegiatan', 'kecamatan');
-        $canWrite = $penugasan->kegiatan?->status === 'aktif' && (!$penugasan->subKegiatan || $penugasan->subKegiatan->status === 'aktif');
+        $canWrite = $penugasan->status_penugasan === 'aktif' && $penugasan->kegiatan?->status === 'aktif' && (!$penugasan->subKegiatan || $penugasan->subKegiatan->status === 'aktif');
         $assignedScopes = $penugasan->wilayahScopes()->with(['desaKelurahan', 'sls'])->get();
         $scopeId = request()->integer('scope_id');
         $scope = null;

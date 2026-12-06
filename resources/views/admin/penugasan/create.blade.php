@@ -76,6 +76,7 @@
  const villages=@json($wilayahJson);
  const areaLabel=@json($mode === 'blok_sensus' ? 'Blok Sensus' : 'SLS / Sub-SLS');
  const petugasIds=@json($petugas->pluck('id')->values());
+ const savedAssignments=@json($existingAssignments);
  const total=document.getElementById('selected-total');
  const updateTotal=()=>{total.textContent=rows.filter(r=>r.querySelector('.staff-enable').checked).length;};
  rows.forEach((row,index)=>{
@@ -96,11 +97,26 @@
     const text=document.createElement('span');text.textContent=opt.label;label.append(input,text);options.append(label);
    });
    const count=document.createElement('div');count.className='sls-selected-count';count.textContent='Pilih satu atau lebih wilayah';options.append(count);
+   const saved=savedAssignments[String(petugasIds[index])];
+   const selectedValues=saved?.wilayah_id || [];
+   options.querySelectorAll('.sls-choice').forEach(input=>{input.checked=selectedValues.includes(input.value);});
+   const selected=options.querySelectorAll('.sls-choice:checked').length;
+   count.textContent=selected?`${selected} wilayah dipilih`:'Pilih satu atau lebih wilayah';
+   summary.textContent=selected?`${selected} wilayah dipilih`:'Pilih wilayah';
    options.onchange=()=>{const selected=options.querySelectorAll('.sls-choice:checked').length;count.textContent=`${selected} wilayah dipilih`;summary.textContent=selected?`${selected} wilayah dipilih`:'Pilih wilayah';};
   };
   enable.addEventListener('change',()=>{fieldsToggle();options.querySelectorAll('input').forEach(input=>input.disabled=!enable.checked);updateTotal();});
   district.addEventListener('change',()=>{village.innerHTML='<option value="">Pilih desa</option>';options.innerHTML='<div class="sls-options-empty">Pilih desa terlebih dahulu</div>';summary.textContent=`Pilih ${areaLabel}`;dropdown.open=false;village.disabled=!enable.checked||!district.value;villages.filter(v=>String(v.kecamatan_id)===district.value).forEach(v=>village.add(new Option(v.label,v.id)));});
   village.addEventListener('change',renderOptions);
+  const saved=savedAssignments[String(petugasIds[index])];
+  if(saved){
+   enable.checked=true; role.value=saved.role || ''; district.value=String(saved.kecamatan_id || '');
+   fieldsToggle();
+   villages.filter(v=>String(v.kecamatan_id)===district.value).forEach(v=>village.add(new Option(v.label,v.id)));
+   village.value=String(saved.desa_kelurahan_id || '');
+   village.disabled=false;
+   renderOptions();
+  }
  });
  document.getElementById('staff-filter').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase();rows.forEach(r=>r.hidden=!r.dataset.search.includes(q));});
  document.getElementById('select-visible').addEventListener('click',()=>{rows.filter(r=>!r.hidden).forEach(r=>{const enable=r.querySelector('.staff-enable');enable.checked=true;r.querySelector('.role-field').disabled=false;r.querySelector('.district-field').disabled=false;r.querySelector('.village-field').disabled=!r.querySelector('.district-field').value;r.querySelector('.petugas-id').disabled=false;r.querySelectorAll('.sls-choice').forEach(c=>c.disabled=false);r.classList.add('is-enabled');});updateTotal();});

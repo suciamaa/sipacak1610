@@ -15,27 +15,31 @@ class DashboardController extends Controller
     {
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
 
-        $allAssignments = Penugasan::with(['kegiatan.subKegiatan', 'subKegiatan', 'kecamatan'])
+        $allAssignments = Penugasan::with(['kegiatan.subKegiatan', 'subKegiatan', 'kecamatan', 'wilayahScopes.desaKelurahan', 'wilayahScopes.sls', 'wilayahScopes.subSls'])
             ->whereHas('petugas', fn ($query) => $query->where('user_id', auth()->id()))
+            ->whereHas('kegiatan')
+            // Assignment langsung dan assignment sub-kegiatan adalah konteks valid terpisah.
             ->get()
-            ->filter(fn ($assignment) => $assignment->kegiatan
-                && (!$assignment->kegiatan->subKegiatan->isNotEmpty() || $assignment->subKegiatan)
-                && $this->period($assignment, 'start') && $this->period($assignment, 'end'))
+            ->filter(fn ($assignment) => !$assignment->subKegiatan || (int) $assignment->subKegiatan->kegiatan_id === (int) $assignment->kegiatan_id)
             ->values();
 
         $allAssignments->each(function ($assignment) use ($today) {
-            $start = $this->period($assignment, 'start')->copy()->startOfDay();
-            $end = $this->period($assignment, 'end')->copy()->startOfDay();
+            $start = $this->period($assignment, 'start')?->copy()->startOfDay();
+            $end = $this->period($assignment, 'end')?->copy()->startOfDay();
             $assignment->setAttribute('effective_start', $start);
             $assignment->setAttribute('effective_end', $end);
-            $assignment->setAttribute('periode_aktif', !$today->lt($start) && !$today->gt($end));
+            $contextActive = $assignment->status_penugasan === 'aktif'
+                && $assignment->kegiatan?->status === 'aktif'
+                && (!$assignment->subKegiatan || $assignment->subKegiatan->status === 'aktif');
+            $inPeriod = (!$start || !$today->lt($start)) && (!$end || !$today->gt($end));
+            $assignment->setAttribute('periode_aktif', $contextActive && $inPeriod);
         });
 
-        $years = $allAssignments->map(fn ($a) => $a->effective_start->format('Y'))->unique()->sortDesc()->values();
+        $years = $allAssignments->filter(fn ($a) => $a->effective_start)->map(fn ($a) => $a->effective_start->format('Y'))->unique()->sortDesc()->values();
         $assignments = $allAssignments;
 
         if ($request->filled('year')) {
-            $assignments = $assignments->filter(fn ($a) => $a->effective_start->format('Y') === (string) $request->input('year'));
+            $assignments = $assignments->filter(fn ($a) => $a->effective_start && $a->effective_start->format('Y') === (string) $request->input('year'));
         }
         if ($request->filled('search')) {
             $keyword = mb_strtolower(trim($request->input('search')));
@@ -50,8 +54,8 @@ class DashboardController extends Controller
 
         $sort = $request->input('sort', 'terbaru');
         $assignments = ($sort === 'terlama'
-            ? $assignments->sortBy('effective_start')
-            : $assignments->sortByDesc('effective_start'))->values();
+            ? $assignments->sortBy(fn ($a) => $a->effective_start?->timestamp ?? 0)
+            : $assignments->sortByDesc(fn ($a) => $a->effective_start?->timestamp ?? 0))->values();
 
         $activeAssignments = $allAssignments->where('periode_aktif', true)->values();
         $inactiveAssignments = $allAssignments->where('periode_aktif', false)->values();
@@ -63,8 +67,8 @@ class DashboardController extends Controller
         $displayInactive = $this->displayItems($filteredInactive);
 
         $categoryCounts = [
-            'survey' => $allAssignments->filter(fn ($a) => preg_match('/surv(e|a)i/i', $a->kegiatan->nama_kegiatan))->count(),
-            'sensus' => $allAssignments->filter(fn ($a) => stripos($a->kegiatan->nama_kegiatan, 'sensus') !== false)->count(),
+            'survey' => $allAssignments->filter(fn ($a) => preg_match('/surv(e|a)i/i', $a->kegiatan?->nama_kegiatan ?? ''))->count(),
+            'sensus' => $allAssignments->filter(fn ($a) => stripos($a->kegiatan?->nama_kegiatan ?? '', 'sensus') !== false)->count(),
         ];
 
         return view('petugas.dashboard', compact(
