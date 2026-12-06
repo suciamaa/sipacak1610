@@ -1,7 +1,65 @@
 @extends('layouts.app')
 @section('title', $progress->exists ? 'Edit Progress' : 'Input Progress')
 @push('styles')
-<link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v={{ @filemtime(public_path('assets/css/sipacak-progress-form.css')) }}" rel="stylesheet">
+<link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v=20261206-kecamatan-mobile-4" rel="stylesheet">
+<style>
+/* Kecamatan mobile: label is plain text; only the assigned value gets a field background. */
+@media (max-width: 640px) {
+    html body .pf .pf-grid-3 > .pf-field.pf-field-kec,
+    html body .pf .pf-field.pf-field-kec {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+    html body .pf .pf-field.pf-field-kec > label.pf-kecamatan-label {
+        display: block !important;
+        width: auto !important;
+        margin: 0 0 6px !important;
+        padding: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        color: #51483f !important;
+        font-size: .82rem !important;
+        font-weight: 500 !important;
+        line-height: 1.35 !important;
+    }
+    html body .pf .pf-field.pf-field-kec > select.pf-kecamatan-value:disabled {
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: 46px !important;
+        min-height: 46px !important;
+        margin: 0 !important;
+        padding: 0 14px !important;
+        background: #f7f1e9 !important;
+        background-color: #f7f1e9 !important;
+        background-image: none !important;
+        border: 1px solid #e8ded2 !important;
+        border-radius: 11px !important;
+        color: #342d26 !important;
+        font-family: inherit !important;
+        font-size: 16px !important;
+        font-weight: 600 !important;
+        line-height: 1.4 !important;
+        opacity: 1 !important;
+        box-shadow: none !important;
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        pointer-events: none !important;
+    }
+}
+</style>
 @endpush
 
 @section('content')
@@ -130,8 +188,8 @@
                             <h2 class="pf-h2"><i class="bi bi-geo-alt-fill pf-pin"></i>Wilayah Kerja</h2>
                             <div class="pf-grid pf-grid-3">
                                 <div class="pf-field pf-field-kec">
-                                    <label>Kecamatan</label>
-                                    <select class="form-select" aria-label="Kecamatan penugasan" disabled><option selected value="{{ $penugasan->kecamatan_id }}">{{ $penugasan->kecamatan->nama_kecamatan }}</option></select>
+                                    <label class="pf-kecamatan-label">Kecamatan</label>
+                                    <select class="form-select pf-kecamatan-value" aria-label="Kecamatan penugasan" disabled><option selected value="{{ $penugasan->kecamatan_id }}">{{ $penugasan->kecamatan->nama_kecamatan }}</option></select>
                                 </div>
                                 <div class="pf-field">
                                     <label>Desa/Kelurahan</label>

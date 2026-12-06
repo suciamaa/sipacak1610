@@ -239,7 +239,7 @@
  .progress-overview-copy h2{font-size:1.35rem;line-height:1.3;overflow-wrap:anywhere}
  .progress-assignment-meta{display:flex;flex-wrap:wrap;gap:8px 10px}
  .progress-create-button{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center}
- .progress-card-list{display:grid;gap:10px;margin-top:12px}
+ .progress-card-list{display:grid;gap:10px;margin:12px 12px 0;padding:0 0 12px;box-sizing:border-box}
  .progress-day-dropdown{min-width:0;border:1px solid #e9e2da;border-radius:12px;background:#fff;overflow:hidden}
  .progress-day-summary{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:10px;padding:13px;min-height:62px}
  .progress-day-summary-date{display:flex;flex-direction:column;gap:3px;min-width:0}
