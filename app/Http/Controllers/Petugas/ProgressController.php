@@ -225,6 +225,7 @@ class ProgressController extends Controller
             $scope = $penugasan->wilayahScopes()->with(['desaKelurahan', 'sls'])->findOrFail($scopeId);
         }
         $data = $this->validatePayload($request, $penugasan);
+        $underEightHours = $this->progressUnderEightHours($data);
         if ($scope) {
             abort_unless(count($data['details']) === 1, 422, 'Satu form hanya boleh mengirim satu wilayah penugasan.');
             $row = &$data['details'][0];
@@ -262,15 +263,19 @@ class ProgressController extends Controller
 
                 return $day;
             });
-        } catch (\Throwable $exception) {
-            foreach ($uploadedPaths as $orphanPath) {
-                $disk->delete($orphanPath);
-            }
+        } catch (ValidationException $exception) {
+            foreach ($uploadedPaths as $orphanPath) $disk->delete($orphanPath);
             throw $exception;
+        } catch (\Throwable $exception) {
+            foreach ($uploadedPaths as $orphanPath) $disk->delete($orphanPath);
+            Log::error('Gagal menyimpan progress SIPACAK.', ['penugasan_id' => $penugasan->id, 'user_id' => auth()->id(), 'exception' => $exception]);
+            throw ValidationException::withMessages(['save' => 'Progress gagal disimpan karena terjadi kesalahan saat menyimpan data atau dokumentasi. Data belum tersimpan. Periksa kembali isian dan ukuran foto (maksimal 250 KB), lalu coba lagi. Jika masih gagal, hubungi Admin dengan menyertakan waktu kejadian.']);
         }
 
         $this->refreshAutomaticLpd($penugasan, $day);
-        return redirect()->route('petugas.progress.index', ['penugasan' => $penugasan->id, 'scope_id' => $scopeId ?: null])->with('status', 'Progress SLS berhasil disimpan. Dokumen LPD diproses otomatis.');
+        $redirect = redirect()->route('petugas.progress.index', ['penugasan' => $penugasan->id, 'scope_id' => $scopeId ?: null])->with('status', 'Progress SLS berhasil disimpan. Dokumen LPD diproses otomatis.');
+        if ($underEightHours) $redirect->with('progress_hours_warning', 'Total waktu progress yang disimpan belum mencapai 8 jam. Silakan periksa kembali durasi kegiatan dan lengkapi jika memang masih ada aktivitas yang belum dicatat.');
+        return $redirect;
     }
 
     public function edit(Penugasan $penugasan, ProgressHarian $progress)
@@ -280,7 +285,7 @@ class ProgressController extends Controller
             $this->ensureOpen($penugasan);
         }
         abort_unless($progress->penugasan_id === $penugasan->id, 404);
-        $penugasan->load('kegiatan', 'kecamatan');
+        $penugasan->load(['kegiatan', 'subKegiatan', 'kecamatan', 'petugas.user']);
         $scopeId = request()->integer('scope_id');
         $assignedScopes = $penugasan->wilayahScopes()->with(['desaKelurahan', 'sls', 'subSls'])->get();
         if (in_array(($penugasan->kegiatan->jenis_data_wilayah ?? 'sls'), ['sls','blok_sensus'], true) && !request()->routeIs('admin.*')) {
@@ -410,6 +415,7 @@ class ProgressController extends Controller
             abort_unless($detailQuery->exists(), 404);
         }
         $data = $this->validatePayload($request, $penugasan, true, $progress);
+        $underEightHours = $this->progressUnderEightHours($data);
         if ($scope) {
             $row = &$data['details'][0];
             abort_unless(count($data['details']) === 1 && (int) ($row['desa_kelurahan_id'] ?? 0) === (int) $scope->desa_kelurahan_id, 422, 'Form hanya boleh memperbarui satu wilayah penugasan yang dipilih.');
@@ -441,18 +447,46 @@ class ProgressController extends Controller
                 $this->invalidateDocs($penugasan, [$oldDate, $data['tanggal']]);
                 $this->audit($request, 'update', $progress, $before, $progress->fresh()->load('details')->toArray());
             });
-        } catch (\Throwable $exception) {
-            foreach ($uploadedPaths as $orphanPath) {
-                $disk->delete($orphanPath);
-            }
+        } catch (ValidationException $exception) {
+            foreach ($uploadedPaths as $orphanPath) $disk->delete($orphanPath);
             throw $exception;
+        } catch (\Throwable $exception) {
+            foreach ($uploadedPaths as $orphanPath) $disk->delete($orphanPath);
+            Log::error('Gagal memperbarui progress SIPACAK.', ['penugasan_id' => $penugasan->id, 'progress_id' => $progress->id, 'user_id' => auth()->id(), 'exception' => $exception]);
+            throw ValidationException::withMessages(['save' => 'Perubahan progress gagal disimpan karena terjadi kesalahan saat memperbarui data atau dokumentasi. Perubahan belum tersimpan. Periksa kembali isian dan ukuran foto (maksimal 250 KB), lalu coba lagi. Jika masih gagal, hubungi Admin dengan menyertakan waktu kejadian.']);
         }
 
         $this->refreshAutomaticLpd($penugasan, $progress->fresh());
         if (request()->routeIs('admin.*')) {
             return redirect()->route('admin.monitoring.show', [$penugasan->kegiatan_id, $penugasan])->with('status', 'Progress petugas berhasil diperbarui oleh admin.');
         }
-        return redirect()->route('petugas.progress.index', ['penugasan' => $penugasan->id, 'scope_id' => $scopeId ?: null])->with('status', 'Progress SLS berhasil diperbarui. Dokumen LPD diproses otomatis.');
+        $redirect = redirect()->route('petugas.progress.index', ['penugasan' => $penugasan->id, 'scope_id' => $scopeId ?: null])->with('status', 'Progress SLS berhasil diperbarui. Dokumen LPD diproses otomatis.');
+        if ($underEightHours) $redirect->with('progress_hours_warning', 'Total waktu progress yang disimpan belum mencapai 8 jam. Silakan periksa kembali durasi kegiatan dan lengkapi jika memang masih ada aktivitas yang belum dicatat.');
+        return $redirect;
+    }
+
+    /**
+     * Menghitung durasi kegiatan per detail wilayah. Beberapa detail SLS pada
+     * tanggal yang sama tidak dijumlahkan karena jam kegiatan dapat tercatat
+     * berulang untuk masing-masing detail.
+     */
+    private function progressUnderEightHours(array $data): bool
+    {
+        $longest = 0;
+        foreach (($data['details'] ?? []) as $detail) {
+            $minutes = 0;
+            $add = static function ($start, $end) use (&$minutes): void {
+                if (!$start || !$end) return;
+                $startMinutes = ((int) substr($start, 0, 2)) * 60 + (int) substr($start, 3, 2);
+                $endMinutes = ((int) substr($end, 0, 2)) * 60 + (int) substr($end, 3, 2);
+                if ($endMinutes > $startMinutes) $minutes += $endMinutes - $startMinutes;
+            };
+            $add($detail['perjalanan_jam_mulai'] ?? null, $detail['perjalanan_jam_selesai'] ?? null);
+            foreach (($detail['koordinasi_rincian'] ?? []) as $item) $add($item['jam_mulai'] ?? null, $item['jam_selesai'] ?? null);
+            foreach (($detail['kegiatan_rincian'] ?? []) as $item) $add($item['jam_mulai'] ?? null, $item['jam_selesai'] ?? null);
+            $longest = max($longest, $minutes);
+        }
+        return $longest < 480;
     }
 
     private function validatePayload(Request $request, Penugasan $penugasan, bool $editing = false, ?ProgressHarian $currentProgress = null): array
@@ -491,10 +525,10 @@ class ProgressController extends Controller
             'details.*.koordinasi_items.*.jabatan' => ['nullable', Rule::in(['Camat', 'Kepala Desa', 'Lurah', 'Ketua SLS'])],
             'details.*.koordinasi_items.*.jenis_uraian' => ['nullable', 'array'],
             'details.*.koordinasi_items.*.jenis_uraian.*' => ['string', Rule::in(['tujuan', 'informasi', 'hasil', 'kesepakatan'])],
-            'details.*.koordinasi_items.*.uraian_tujuan' => ['nullable', 'string', 'max:2000'],
-            'details.*.koordinasi_items.*.uraian_informasi' => ['nullable', 'string', 'max:2000'],
-            'details.*.koordinasi_items.*.uraian_hasil' => ['nullable', 'string', 'max:2000'],
-            'details.*.koordinasi_items.*.uraian_kesepakatan' => ['nullable', 'string', 'max:2000'],
+            'details.*.koordinasi_items.*.uraian_tujuan' => ['nullable', 'string', 'min:150', 'max:2000'],
+            'details.*.koordinasi_items.*.uraian_informasi' => ['nullable', 'string', 'min:150', 'max:2000'],
+            'details.*.koordinasi_items.*.uraian_hasil' => ['nullable', 'string', 'min:150', 'max:2000'],
+            'details.*.koordinasi_items.*.uraian_kesepakatan' => ['nullable', 'string', 'min:150', 'max:2000'],
             // Jenis Kegiatan sekarang memakai daftar kegiatan dinamis:
             // details[*].kegiatan_items[*].{jam_mulai,jam_selesai,uraian}.
             // Field tunggal kegiatan_jam_mulai/jam_selesai sudah tidak dikirim form.
@@ -503,8 +537,8 @@ class ProgressController extends Controller
             'details.*.kegiatan_items.*.jam_selesai' => ['required', 'date_format:H:i'],
             'details.*.kegiatan_items.*.jenis' => ['nullable', 'array'],
             'details.*.kegiatan_items.*.jenis.*' => ['string', Rule::in(['pemutakhiran', 'pendataan'])],
-            'details.*.kegiatan_items.*.uraian_pemutakhiran' => ['nullable', 'string', 'max:2000'],
-            'details.*.kegiatan_items.*.uraian_pendataan' => ['nullable', 'string', 'max:2000'],
+            'details.*.kegiatan_items.*.uraian_pemutakhiran' => ['nullable', 'string', 'min:150', 'max:2000'],
+            'details.*.kegiatan_items.*.uraian_pendataan' => ['nullable', 'string', 'min:150', 'max:2000'],
             'details.*.output_jenis' => ['required', 'array', 'min:1'],
             'details.*.output_jenis.*' => ['required', 'string', 'in:listing,pemutakhiran,pendataan,pendampingan,pemeriksaan'],
             'details.*.status_pemutakhiran' => ['nullable', Rule::in(['Belum', 'Sudah'])],
@@ -544,6 +578,12 @@ class ProgressController extends Controller
             'details.*.perjalanan_jam_selesai.required' => 'Jam selesai Perjalanan wajib diisi.',
             'details.*.perjalanan_uraian.required' => 'Uraian Perjalanan wajib diisi.',
             'details.*.perjalanan_uraian.min' => 'Uraian Perjalanan minimal 150 karakter.',
+            'details.*.koordinasi_items.*.uraian_tujuan.min' => 'Uraian Tujuan Koordinasi minimal 150 karakter.',
+            'details.*.koordinasi_items.*.uraian_informasi.min' => 'Uraian Informasi yang Disampaikan minimal 150 karakter.',
+            'details.*.koordinasi_items.*.uraian_hasil.min' => 'Uraian Hasil yang Didapat minimal 150 karakter.',
+            'details.*.koordinasi_items.*.uraian_kesepakatan.min' => 'Uraian Kesepakatan yang Diraih minimal 150 karakter.',
+            'details.*.kegiatan_items.*.uraian_pemutakhiran.min' => 'Uraian Pemutakhiran minimal 150 karakter.',
+            'details.*.kegiatan_items.*.uraian_pendataan.min' => 'Uraian Pendataan minimal 150 karakter.',
             'details.*.kegiatan_items.required' => 'Tambahkan minimal satu Jenis Kegiatan.',
             'details.*.kegiatan_items.*.jam_mulai.required' => 'Jam mulai setiap Jenis Kegiatan wajib diisi.',
             'details.*.kegiatan_items.*.jam_selesai.required' => 'Jam selesai setiap Jenis Kegiatan wajib diisi.',

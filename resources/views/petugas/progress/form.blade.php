@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $progress->exists ? 'Edit Progress' : 'Input Progress')
 @push('styles')
-<link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v=20261206-progress-form-10" rel="stylesheet">
+<link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v=20261210-documentation-clean-12" rel="stylesheet">
 <style>
 /* Kecamatan mobile: label is plain text; only the assigned value gets a field background. */
 @media (max-width: 640px) {
@@ -59,6 +59,110 @@
         pointer-events: none !important;
     }
 }
+
+/* Form progress: dokumentasi dibuat konsisten di desktop, tablet, dan ponsel. */
+.pf .documentation-row,
+.pf .documentation-row.new-documentation-row,
+.pf .documentation-row.documentation-existing {
+    display:grid !important; grid-template-columns: minmax(112px, 148px) minmax(0,1fr) auto !important;
+    align-items:center !important; gap:12px !important; width:100% !important;
+    min-width:0 !important; padding:12px !important; border:1px solid #dbe4ec !important;
+    border-radius:14px !important; background:#f7fafc !important; box-sizing:border-box !important;
+}
+.pf .documentation-row .doc-photo-preview,
+.pf .documentation-row .documentation-preview { min-width:0 !important; width:100% !important; min-height:112px !important; }
+.pf .documentation-row .doc-photo-controls,
+.pf .documentation-row .documentation-file-area { min-width:0 !important; width:100% !important; }
+.pf .documentation-row .doc-photo-actions { display:flex !important; flex-wrap:wrap !important; gap:8px !important; min-width:0 !important; }
+.pf .documentation-row .doc-photo-actions > * { max-width:100% !important; }
+.pf .documentation-row .documentation-remove { margin:0 !important; white-space:nowrap !important; }
+.pf textarea[data-counter] { min-height:92px; }
+.pf [data-counter-for] { display:block; margin-top:5px; color:#64748b; font-size:.78rem; }
+.pf [data-counter-for].is-ok { color:#16834a; font-weight:700; }
+@media (max-width:700px) {
+ .pf .documentation-row,
+ .pf .documentation-row.new-documentation-row,
+ .pf .documentation-row.documentation-existing {
+   grid-template-columns:minmax(0,1fr) !important; gap:10px !important; padding:10px !important;
+ }
+ .pf .documentation-row .doc-photo-preview,
+ .pf .documentation-row .documentation-preview { min-height:150px !important; max-height:220px !important; }
+ .pf .documentation-row .doc-photo-actions { display:grid !important; grid-template-columns:1fr 1fr !important; }
+ .pf .documentation-row .doc-photo-actions .btn,
+ .pf .documentation-row .doc-photo-actions .doc-file-label { width:100% !important; min-width:0 !important; justify-content:center !important; text-align:center !important; }
+ .pf .documentation-row .documentation-remove { width:100% !important; min-height:42px !important; }
+}
+@media (max-width:380px) { .pf .documentation-row .doc-photo-actions { grid-template-columns:1fr !important; } }
+
+/* Dokumentasi: satu tombol galeri (tanpa tombol native file ganda), kamera di bawahnya. */
+#progress-form.pf .documentation-row.new-documentation-row {
+    display:grid !important; grid-template-columns:140px minmax(0,1fr) !important;
+    grid-template-rows:auto auto !important; align-items:start !important; gap:12px !important;
+    width:100% !important; min-width:0 !important; padding:12px !important; box-sizing:border-box !important;
+}
+#progress-form.pf .documentation-row.new-documentation-row > .doc-photo-preview {
+    grid-column:1 !important; grid-row:1 !important; width:140px !important; height:120px !important;
+    min-height:120px !important; margin:0 !important; justify-self:stretch !important;
+}
+#progress-form.pf .documentation-row.new-documentation-row > .doc-photo-controls {
+    grid-column:2 !important; grid-row:1 !important; display:flex !important; flex-direction:column !important;
+    align-items:stretch !important; gap:9px !important; width:100% !important; min-width:0 !important;
+    margin:0 !important; padding:0 !important;
+}
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions {
+    display:flex !important; flex-direction:column !important; align-items:stretch !important;
+    gap:8px !important; width:100% !important; min-width:0 !important; margin:0 !important;
+}
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-gallery-btn,
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-camera-btn {
+    display:flex !important; align-items:center !important; justify-content:center !important;
+    width:100% !important; min-width:0 !important; min-height:44px !important; height:auto !important;
+    margin:0 !important; padding:10px 12px !important; box-sizing:border-box !important;
+    text-align:center !important; white-space:normal !important; overflow-wrap:anywhere !important;
+    line-height:1.25 !important; border-radius:10px !important;
+}
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-gallery-btn {
+    color:#80501f !important; background:#fff !important; border:1px solid #e6d8c8 !important;
+}
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-camera-btn {
+    color:#fff !important; background:#5a3928 !important; border:1px solid #5a3928 !important;
+}
+#progress-form.pf .documentation-row.new-documentation-row input.doc-visible-file[hidden] { display:none !important; }
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-status,
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-info,
+#progress-form.pf .documentation-row.new-documentation-row .doc-map-link,
+#progress-form.pf .documentation-row.new-documentation-row .doc-selected-name {
+    display:block !important; width:100% !important; min-width:0 !important; max-width:100% !important;
+    margin:0 !important; overflow-wrap:anywhere !important; box-sizing:border-box !important;
+}
+#progress-form.pf .documentation-row.new-documentation-row .doc-selected-name:empty { display:none !important; }
+#progress-form.pf .documentation-row.new-documentation-row > .documentation-remove {
+    grid-column:1 / -1 !important; grid-row:2 !important; width:100% !important;
+    min-width:0 !important; min-height:44px !important; margin:0 !important;
+}
+@media (max-width:640px) {
+    #progress-form.pf .documentation-row.new-documentation-row {
+        display:flex !important; flex-direction:column !important; align-items:stretch !important;
+        gap:10px !important; padding:11px !important;
+    }
+    #progress-form.pf .documentation-row.new-documentation-row > .doc-photo-preview {
+        order:1 !important; width:100% !important; height:132px !important; min-height:132px !important;
+        max-height:160px !important; justify-self:stretch !important;
+    }
+    #progress-form.pf .documentation-row.new-documentation-row > .doc-photo-controls {
+        order:2 !important; width:100% !important;
+    }
+    #progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions {
+        display:flex !important; flex-direction:column !important; width:100% !important;
+    }
+    #progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-gallery-btn,
+    #progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-camera-btn {
+        width:100% !important; min-height:44px !important; text-align:center !important;
+    }
+    #progress-form.pf .documentation-row.new-documentation-row > .documentation-remove {
+        order:3 !important; width:100% !important; min-height:44px !important;
+    }
+}
 </style>
 @endpush
 
@@ -111,6 +215,22 @@
 
     <form id="progress-form" method="POST" enctype="multipart/form-data" novalidate
           action="{{ $progress->exists ? route(request()->routeIs('admin.*') ? 'admin.progress.update' : 'petugas.progress.update', [$penugasan, $progress]) : route('petugas.progress.store', $penugasan) }}{{ $scopeId && !request()->routeIs('admin.*') ? '?scope_id='.$scopeId : '' }}">
+        @if($errors->any())
+            <div class="alert alert-danger mb-3" role="alert" aria-live="assertive" id="progress-validation-summary">
+                <div class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>Progress belum dapat disimpan. Perbaiki kesalahan berikut:</div>
+                <ul class="mb-0 ps-3">
+                    @foreach($errors->all() as $message)
+                        <li class="mb-1">{{ $message }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+        @if(session('progress_hours_warning'))
+            <div class="alert alert-warning mb-3" role="status">{{ session('progress_hours_warning') }}</div>
+        @endif
+        <div class="alert alert-warning mb-3" id="progress-hours-warning" role="status" hidden>
+            Total waktu kegiatan saat ini belum mencapai 8 jam. Periksa kembali jam perjalanan, koordinasi, dan jenis kegiatan.
+        </div>
         @csrf
         @if($scopeId && !request()->routeIs('admin.*'))<input type="hidden" name="scope_id" value="{{ $scopeId }}">@endif
         @if($progress->exists) @method('PUT') @endif
@@ -237,11 +357,11 @@
                                                             <div class="pf-choice-stack">
                                                                 <div class="pf-choice-item">
                                                                     <label class="pf-choice-label"><input type="checkbox" data-activity-type value="pemutakhiran" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][jenis][]" @checked(in_array('pemutakhiran', $chosenTypes, true))><span>Pemutakhiran</span></label>
-                                                                    <div class="pf-field pf-activity-description" data-activity-description="pemutakhiran" @if(!in_array('pemutakhiran', $chosenTypes, true)) hidden @endif><label>Uraian Pemutakhiran</label><textarea class="form-control" rows="2" maxlength="2000" data-prefix="Melakukan pemutakhiran" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian_pemutakhiran]">{{ $uraianPemutakhiran }}</textarea></div>
+                                                                    <div class="pf-field pf-activity-description" data-activity-description="pemutakhiran" @if(!in_array('pemutakhiran', $chosenTypes, true)) hidden @endif><label>Uraian Pemutakhiran</label><textarea class="form-control" rows="2" maxlength="2000" data-prefix="Melakukan pemutakhiran" data-counter name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian_pemutakhiran]">{{ $uraianPemutakhiran }}</textarea></div>
                                                                 </div>
                                                                 <div class="pf-choice-item">
                                                                     <label class="pf-choice-label"><input type="checkbox" data-activity-type value="pendataan" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][jenis][]" @checked(in_array('pendataan', $chosenTypes, true))><span>Pendataan</span></label>
-                                                                    <div class="pf-field pf-activity-description" data-activity-description="pendataan" @if(!in_array('pendataan', $chosenTypes, true)) hidden @endif><label>Uraian Pendataan</label><textarea class="form-control" rows="2" maxlength="2000" data-prefix="Melaksanakan Pendataan" name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian_pendataan]">{{ $uraianPendataan }}</textarea></div>
+                                                                    <div class="pf-field pf-activity-description" data-activity-description="pendataan" @if(!in_array('pendataan', $chosenTypes, true)) hidden @endif><label>Uraian Pendataan</label><textarea class="form-control" rows="2" maxlength="2000" data-prefix="Melaksanakan Pendataan" data-counter name="details[{{ $i }}][kegiatan_items][{{ $activityIndex }}][uraian_pendataan]">{{ $uraianPendataan }}</textarea></div>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -269,7 +389,7 @@
                                                                     @foreach(['tujuan' => 'Tujuan Koordinasi','informasi' => 'Informasi yang Disampaikan','hasil' => 'Hasil yang Didapat','kesepakatan' => 'Kesepakatan yang Diraih'] as $type => $label)
                                                                         <div class="pf-choice-item">
                                                                             <label class="pf-choice-label"><input type="checkbox" data-coordination-type value="{{ $type }}" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][jenis_uraian][]" @checked(in_array($type, $coordTypes, true))><span>{{ $label }}</span></label>
-                                                                            <div class="pf-field pf-activity-description" data-coordination-description="{{ $type }}" @if(!in_array($type, $coordTypes, true)) hidden @endif><label>Uraian {{ $label }}</label><textarea class="form-control" rows="2" maxlength="2000" name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][uraian_{{ $type }}]">{{ $coord['uraian_'.$type] ?? ($type === 'tujuan' ? ($coord['uraian'] ?? '') : '') }}</textarea></div>
+                                                                            <div class="pf-field pf-activity-description" data-coordination-description="{{ $type }}" @if(!in_array($type, $coordTypes, true)) hidden @endif><label>Uraian {{ $label }}</label><textarea class="form-control" rows="2" maxlength="2000" data-counter name="details[{{ $i }}][koordinasi_items][{{ $coordIndex }}][uraian_{{ $type }}]">{{ $coord['uraian_'.$type] ?? ($type === 'tujuan' ? ($coord['uraian'] ?? '') : '') }}</textarea></div>
                                                                         </div>
                                                                     @endforeach
                                                                 </div>
@@ -283,7 +403,7 @@
                                                         <div class="pf-field"><label>Jam Mulai</label><input type="time" class="form-control" data-t="perjalanan-start" name="details[{{ $i }}][perjalanan_jam_mulai]" value="{{ old("details.$i.perjalanan_jam_mulai", $time($d['perjalanan_jam_mulai'] ?? null)) }}" required></div>
                                                         <div class="pf-field"><label>Jam Selesai</label><input type="time" class="form-control" data-t="perjalanan-end" name="details[{{ $i }}][perjalanan_jam_selesai]" value="{{ old("details.$i.perjalanan_jam_selesai", $time($d['perjalanan_jam_selesai'] ?? null)) }}" required></div>
                                                     </div>
-                                                    <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" maxlength="2000" minlength="150" placeholder="Rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan." name="details[{{ $i }}][perjalanan_uraian]" data-locked-prefix="{{ $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ' }}" required>{{ session()->hasOldInput('details') ? old("details.$i.perjalanan_uraian", $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ') : ($progress->exists ? ($d['perjalanan_uraian'] ?? ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ')) : ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ')) }}</textarea><p class="pf-activity-help">Jelaskan rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan.</p></div>
+                                                    <div class="pf-field pf-activity-description"><label>Uraian</label><textarea class="form-control" rows="2" maxlength="2000" minlength="150" placeholder="Rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan." name="details[{{ $i }}][perjalanan_uraian]" data-counter data-locked-prefix="{{ $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ' }}" required>{{ session()->hasOldInput('details') ? old("details.$i.perjalanan_uraian", $i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ') : ($progress->exists ? ($d['perjalanan_uraian'] ?? ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ')) : ($i === 0 ? 'Kegiatan dimulai dengan ' : 'Melanjutkan kegiatan dengan ')) }}</textarea><p class="pf-activity-help">Jelaskan rute atau tujuan perjalanan, titik keberangkatan, dan kondisi perjalanan.</p></div>
                                                 @endif
                                                                                         @endif
                                         </div>
@@ -430,6 +550,10 @@
 <script>
 (() => {
     const form = document.getElementById('progress-form');
+    const validationSummary = document.getElementById('progress-validation-summary');
+    if (validationSummary && window.matchMedia('(max-width: 640px)').matches) {
+        window.setTimeout(() => validationSummary.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+    }
     const details = document.getElementById('details');
     if (!form || !details) return;
 
@@ -492,7 +616,7 @@
     const MAX_BYTES = 250 * 1024;
     const villageUrl = @json(route(request()->routeIs('admin.*') ? 'admin.progress.wilayah.desa' : 'petugas.progress.wilayah.desa', $penugasan)) + @json($scopeId && !request()->routeIs('admin.*') ? '?scope_id='.$scopeId : '');
     const blockUrl = @json(route(request()->routeIs('admin.*') ? 'admin.progress.wilayah.blok-sensus' : 'petugas.progress.wilayah.blok-sensus', $penugasan));
-    const slsUrlBase = @json(url('/petugas/penugasan/' . $penugasan->id . '/wilayah/desa')) + @json($scopeId && !request()->routeIs('admin.*') ? '?scope_id='.$scopeId : '');
+    const slsUrlBase = @json(url((request()->routeIs('admin.*') ? '/admin' : '/petugas') . '/penugasan/' . $penugasan->id . '/wilayah/desa')) + @json($scopeId && !request()->routeIs('admin.*') ? '?scope_id='.$scopeId : '');
     const slsCache = new Map();
     let villagesPromise = null;
     let nextIndex = Math.max(-1, ...[...details.querySelectorAll('[data-row]')].map(row => Number(row.dataset.index))) + 1;
@@ -1207,7 +1331,7 @@
             <div class="documentation-file-area doc-photo-controls">
                 <div class="doc-photo-actions">
                     <label class="doc-file-label doc-gallery-btn" for="doc-file-${index}">Upload Galeri</label>
-                    <input type="file" id="doc-file-${index}" class="documentation-file doc-visible-file" name="foto[${index}]" accept="image/*" aria-label="Pilih Foto dari Galeri" tabindex="-1">
+                    <input type="file" id="doc-file-${index}" class="documentation-file doc-visible-file" name="foto[${index}]" accept="image/*" aria-label="Pilih Foto dari Galeri" tabindex="-1" hidden>
                     <button type="button" class="btn btn-small doc-camera-btn">Ambil Foto dari Kamera</button>
                 </div>
                 <span class="documentation-file-name doc-selected-name"></span>
@@ -1456,22 +1580,55 @@
     });
 
     /* ---------- penghitung karakter (minimal 100) ---------- */
-    form.querySelectorAll('textarea[data-counter]').forEach(area => {
-        const out = area.parentElement.querySelector('[data-counter-for]');
-        if (!out) return;
+    const bindCharacterCounter = area => {
+        let out = area.parentElement.querySelector('[data-counter-for]');
+        if (!out) { out = document.createElement('small'); out.dataset.counterFor = '1'; area.insertAdjacentElement('afterend', out); }
+        area.setAttribute('minlength', '150');
         const update = () => {
             const n = area.value.trim().length;
-            out.textContent = n >= 150 ? `${n} karakter` : `${n} / 150 karakter minimum`;
+            out.textContent = n >= 150 ? `${n} / 150 karakter minimum — sudah memenuhi` : `${n} / 150 karakter minimum`;
             out.classList.toggle('is-ok', n >= 150);
         };
-        area.addEventListener('input', update); update();
-    });
+        if (area.dataset.counterBound !== '1') { area.dataset.counterBound = '1'; area.addEventListener('input', update); }
+        update();
+    };
+    form.querySelectorAll('.pf-activity-description textarea, .pf-issue-textarea').forEach(area => { area.dataset.counter = '1'; bindCharacterCounter(area); });
+    form.addEventListener('input', event => { if (event.target.matches('.pf-activity-description textarea, .pf-issue-textarea')) { event.target.dataset.counter = '1'; bindCharacterCounter(event.target); } });
 
     document.getElementById('reset-form')?.addEventListener('click', () => {
         if (confirm('Kosongkan semua isian dan mulai dari awal? Perubahan yang belum disimpan akan hilang.')) {
             window.location.assign(window.location.pathname);
         }
     });
+
+    /* ---------- peringatan total durasi minimal 8 jam ---------- */
+    const hoursWarning = document.getElementById('progress-hours-warning');
+    const updateHoursWarning = () => {
+        if (!hoursWarning) return;
+        let maxMinutes = 0;
+        rowsOf().forEach(row => {
+            let minutes = 0;
+            const journeyStart = row.querySelector('input[name$="[perjalanan_jam_mulai]"]')?.value;
+            const journeyEnd = row.querySelector('input[name$="[perjalanan_jam_selesai]"]')?.value;
+            if (journeyStart && journeyEnd && journeyEnd > journeyStart) minutes += timeMinutes(journeyEnd) - timeMinutes(journeyStart);
+            row.querySelectorAll('input[name*="[koordinasi_items]"][name$="[jam_mulai]"]').forEach(startInput => {
+                const endInput = startInput.closest('[data-koordinasi-item]')?.querySelector('input[name$="[jam_selesai]"]');
+                const start = startInput.value, end = endInput?.value;
+                if (start && end && end > start) minutes += timeMinutes(end) - timeMinutes(start);
+            });
+            row.querySelectorAll('input[name*="[kegiatan_items]"][name$="[jam_mulai]"]').forEach(startInput => {
+                const endInput = startInput.closest('[data-kegiatan-item]')?.querySelector('input[name$="[jam_selesai]"]');
+                const start = startInput.value, end = endInput?.value;
+                if (start && end && end > start) minutes += timeMinutes(end) - timeMinutes(start);
+            });
+            maxMinutes = Math.max(maxMinutes, minutes);
+        });
+        hoursWarning.hidden = maxMinutes >= 480;
+    };
+    const timeMinutes = value => { const [h,m] = value.split(':').map(Number); return h * 60 + m; };
+    form.addEventListener('input', event => { if (event.target.matches('input[type="time"]')) updateHoursWarning(); });
+    form.addEventListener('change', event => { if (event.target.matches('input[type="time"]')) updateHoursWarning(); });
+    updateHoursWarning();
 
     /* ---------- validasi ---------- */
     // Field yang tidak valid di kartu yang sedang diciutkan tidak bisa difokuskan browser: buka dulu kartunya.
