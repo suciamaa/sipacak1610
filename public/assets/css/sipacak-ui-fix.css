@@ -1387,3 +1387,22 @@
     padding-right: 12px !important;
   }
 }
+
+
+/* FIX FINAL: teks Upload Galeri hanya berasal dari isi label HTML.
+   Pseudo-element lama menyebabkan teks tampil dua kali. */
+#progress-form.pf .documentation-row .doc-photo-actions > .doc-gallery-btn,
+#progress-form.pf .documentation-row .doc-photo-actions > .doc-file-label {
+  color: #4e3626 !important;
+  font-size: .9rem !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  justify-content: center !important;
+}
+#progress-form.pf .documentation-row .doc-photo-actions > .doc-gallery-btn::before,
+#progress-form.pf .documentation-row .doc-photo-actions > .doc-gallery-btn::after,
+#progress-form.pf .documentation-row .doc-photo-actions > .doc-file-label::before,
+#progress-form.pf .documentation-row .doc-photo-actions > .doc-file-label::after {
+  content: none !important;
+  display: none !important;
+}

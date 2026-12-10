@@ -893,8 +893,11 @@ class ProgressController extends Controller
         // Dokumentasi bersifat per hari: semua foto disimpan pada detail pertama.
         $deleteIds = array_values(array_unique(array_map('intval', $data['hapus_dokumentasi'] ?? [])));
         $existingPhotos = 0;
+        $ownedPhotos = collect();
         if ($currentProgress) {
-            $ownedIds = Dokumentasi::whereHas('detail', fn ($query) => $query->where('progress_id', $currentProgress->id))->pluck('id')->all();
+            $ownedPhotos = Dokumentasi::whereHas('detail', fn ($query) => $query->where('progress_id', $currentProgress->id))
+                ->get(['id', 'kategori_dokumentasi']);
+            $ownedIds = $ownedPhotos->pluck('id')->all();
             $existingPhotos = count($ownedIds);
             if (array_diff($deleteIds, $ownedIds) !== []) {
                 $this->validationError('hapus_dokumentasi', 'Foto yang akan dihapus tidak sesuai dengan progress ini.');
@@ -910,6 +913,25 @@ class ProgressController extends Controller
             $this->validationError('foto', 'Tambahkan minimal 1 foto dokumentasi.');
         }
 
+        // Syarat dokumentasi wajib dihitung dari foto tersimpan yang dipertahankan
+        // ditambah foto baru; foto yang ditandai hapus tidak ikut dihitung.
+        $deletedLookup = array_fill_keys($deleteIds, true);
+        $categoryCounts = ['kepala_desa' => 0, 'ketua_sls' => 0, 'responden' => 0];
+        foreach ($ownedPhotos as $photo) {
+            if (isset($deletedLookup[(int) $photo->id])) continue;
+            $category = (string) ($photo->kategori_dokumentasi ?? '');
+            if (array_key_exists($category, $categoryCounts)) $categoryCounts[$category]++;
+        }
+        foreach (($data['foto'] ?? []) as $fileIndex => $file) {
+            $category = (string) ($data['kategori_foto'][$fileIndex] ?? '');
+            if (array_key_exists($category, $categoryCounts)) $categoryCounts[$category]++;
+        }
+        foreach (['kepala_desa' => 1, 'ketua_sls' => 1, 'responden' => 3] as $category => $minimum) {
+            if ($categoryCounts[$category] < $minimum) {
+                $labels = ['kepala_desa' => 'Kepala Desa/Lurah', 'ketua_sls' => 'Ketua SLS/RT', 'responden' => 'Responden'];
+                $this->validationError('foto', 'Dokumentasi ' . $labels[$category] . ' wajib minimal ' . $minimum . ' foto. Saat ini baru ' . $categoryCounts[$category] . ' foto. Foto lama tetap dihitung selama tidak dihapus.');
+            }
+        }
 
         foreach ($data['details'] as $index => $detailData) {
             $existingDetail = $existingDetails[$index] ?? null;

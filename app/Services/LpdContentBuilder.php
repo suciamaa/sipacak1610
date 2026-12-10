@@ -502,7 +502,8 @@ class LpdContentBuilder
             : '';
         $freeProblem = trim((string) $detail->permasalahan_uraian);
         if ($freeProblem !== '') {
-            $problemText = rtrim($freeProblem, " \t\n\r.") . '.';
+            $freeProblem = preg_replace('/^Permasalahan yang dihadapi yaitu\s*/iu', '', $freeProblem);
+            $problemText = rtrim($freeProblem, " \t\n\r.") . (trim($freeProblem) !== '' ? '.' : '');
         }
 
         $start = $this->minutes($detail->jam_mulai);

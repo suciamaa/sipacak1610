@@ -2,6 +2,7 @@
 
 Project ini adalah **aplikasi Laravel 12**. Seluruh fitur aplikasi dijalankan melalui Laravel: route, controller, model Eloquent, migration, service, middleware, Blade, Laravel Storage, dan DomPDF.
 
+Tidak ada modul PHP Native, halaman `.php` mandiri, koneksi `mysqli`, atau query database manual yang menjadi bagian aplikasi ini. Project PHP Native lama hanya digunakan sebagai referensi analisis di luar paket aplikasi.
 
 ## Stack
 - PHP 8.2+

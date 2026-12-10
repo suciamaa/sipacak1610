@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $progress->exists ? 'Edit Progress' : 'Input Progress')
 @push('styles')
-<link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v=20261210-documentation-clean-12" rel="stylesheet">
+<link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v=20261210-documentation-final-13" rel="stylesheet">
 <style>
 /* Kecamatan mobile: label is plain text; only the assigned value gets a field background. */
 @media (max-width: 640px) {
@@ -94,75 +94,110 @@
 }
 @media (max-width:380px) { .pf .documentation-row .doc-photo-actions { grid-template-columns:1fr !important; } }
 
-/* Dokumentasi: satu tombol galeri (tanpa tombol native file ganda), kamera di bawahnya. */
-#progress-form.pf .documentation-row.new-documentation-row {
-    display:grid !important; grid-template-columns:140px minmax(0,1fr) !important;
-    grid-template-rows:auto auto !important; align-items:start !important; gap:12px !important;
-    width:100% !important; min-width:0 !important; padding:12px !important; box-sizing:border-box !important;
-}
-#progress-form.pf .documentation-row.new-documentation-row > .doc-photo-preview {
-    grid-column:1 !important; grid-row:1 !important; width:140px !important; height:120px !important;
-    min-height:120px !important; margin:0 !important; justify-self:stretch !important;
-}
-#progress-form.pf .documentation-row.new-documentation-row > .doc-photo-controls {
-    grid-column:2 !important; grid-row:1 !important; display:flex !important; flex-direction:column !important;
-    align-items:stretch !important; gap:9px !important; width:100% !important; min-width:0 !important;
-    margin:0 !important; padding:0 !important;
-}
+/* FINAL FIX dokumentasi progress: satu kontrol galeri (label) + satu kontrol kamera.
+   Input file native sengaja tidak dirender agar tombol browser tidak muncul sebagai duplikat. */
 #progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions {
-    display:flex !important; flex-direction:column !important; align-items:stretch !important;
-    gap:8px !important; width:100% !important; min-width:0 !important; margin:0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
 }
-#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-gallery-btn,
-#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-camera-btn {
-    display:flex !important; align-items:center !important; justify-content:center !important;
-    width:100% !important; min-width:0 !important; min-height:44px !important; height:auto !important;
-    margin:0 !important; padding:10px 12px !important; box-sizing:border-box !important;
-    text-align:center !important; white-space:normal !important; overflow-wrap:anywhere !important;
-    line-height:1.25 !important; border-radius:10px !important;
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions > input[type="file"],
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions > input.doc-visible-file {
+    display: none !important;
+    visibility: hidden !important;
+    position: absolute !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
 }
-#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-gallery-btn {
-    color:#80501f !important; background:#fff !important; border:1px solid #e6d8c8 !important;
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions > .doc-gallery-btn,
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions > .doc-camera-btn {
+    display: flex !important;
+    float: none !important;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 11px 14px !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    white-space: normal !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere !important;
+    cursor: pointer !important;
 }
-#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-camera-btn {
-    color:#fff !important; background:#5a3928 !important; border:1px solid #5a3928 !important;
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions > .doc-gallery-btn {
+    border: 1px solid #d7e0e8 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    color: #334155 !important;
+    font-weight: 600 !important;
 }
-#progress-form.pf .documentation-row.new-documentation-row input.doc-visible-file[hidden] { display:none !important; }
+#progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions > .doc-camera-btn {
+    border: 1px solid #5b3927 !important;
+    border-radius: 10px !important;
+    background: #5b3927 !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+}
 #progress-form.pf .documentation-row.new-documentation-row .doc-photo-status,
+#progress-form.pf .documentation-row.new-documentation-row .doc-selected-name,
 #progress-form.pf .documentation-row.new-documentation-row .doc-photo-info,
-#progress-form.pf .documentation-row.new-documentation-row .doc-map-link,
-#progress-form.pf .documentation-row.new-documentation-row .doc-selected-name {
-    display:block !important; width:100% !important; min-width:0 !important; max-width:100% !important;
-    margin:0 !important; overflow-wrap:anywhere !important; box-sizing:border-box !important;
+#progress-form.pf .documentation-row.new-documentation-row .doc-map-link {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-wrap: anywhere !important;
 }
-#progress-form.pf .documentation-row.new-documentation-row .doc-selected-name:empty { display:none !important; }
-#progress-form.pf .documentation-row.new-documentation-row > .documentation-remove {
-    grid-column:1 / -1 !important; grid-row:2 !important; width:100% !important;
-    min-width:0 !important; min-height:44px !important; margin:0 !important;
-}
-@media (max-width:640px) {
+@media (max-width: 640px) {
     #progress-form.pf .documentation-row.new-documentation-row {
-        display:flex !important; flex-direction:column !important; align-items:stretch !important;
-        gap:10px !important; padding:11px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 12px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
     }
+    #progress-form.pf .documentation-row.new-documentation-row > .doc-photo-controls,
+    #progress-form.pf .documentation-row.new-documentation-row > .doc-photo-preview,
+    #progress-form.pf .documentation-row.new-documentation-row > .documentation-remove {
+        order: initial !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        grid-column: auto !important;
+        grid-row: auto !important;
+    }
+    #progress-form.pf .documentation-row.new-documentation-row > .doc-photo-controls { order: 1 !important; }
     #progress-form.pf .documentation-row.new-documentation-row > .doc-photo-preview {
-        order:1 !important; width:100% !important; height:132px !important; min-height:132px !important;
-        max-height:160px !important; justify-self:stretch !important;
-    }
-    #progress-form.pf .documentation-row.new-documentation-row > .doc-photo-controls {
-        order:2 !important; width:100% !important;
-    }
-    #progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions {
-        display:flex !important; flex-direction:column !important; width:100% !important;
-    }
-    #progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-gallery-btn,
-    #progress-form.pf .documentation-row.new-documentation-row .doc-photo-actions .doc-camera-btn {
-        width:100% !important; min-height:44px !important; text-align:center !important;
+        order: 2 !important;
+        height: 156px !important;
+        min-height: 156px !important;
+        max-height: 180px !important;
     }
     #progress-form.pf .documentation-row.new-documentation-row > .documentation-remove {
-        order:3 !important; width:100% !important; min-height:44px !important;
+        order: 3 !important;
+        min-height: 44px !important;
     }
 }
+
 </style>
 @endpush
 
@@ -1331,7 +1366,7 @@
             <div class="documentation-file-area doc-photo-controls">
                 <div class="doc-photo-actions">
                     <label class="doc-file-label doc-gallery-btn" for="doc-file-${index}">Upload Galeri</label>
-                    <input type="file" id="doc-file-${index}" class="documentation-file doc-visible-file" name="foto[${index}]" accept="image/*" aria-label="Pilih Foto dari Galeri" tabindex="-1" hidden>
+                    <input type="file" id="doc-file-${index}" class="documentation-file doc-visible-file" name="foto[${index}]" accept="image/*" aria-label="Pilih Foto dari Galeri" tabindex="-1" hidden style="display:none!important">
                     <button type="button" class="btn btn-small doc-camera-btn">Ambil Foto dari Kamera</button>
                 </div>
                 <span class="documentation-file-name doc-selected-name"></span>
