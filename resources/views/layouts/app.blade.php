@@ -61,7 +61,7 @@
             <button type="button" class="profile-trigger" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-haspopup="true">
                 <span class="profile-text">
                     <span class="profile-name">{{ auth()->user()->name }}</span>
-                    <span class="profile-role">{{ auth()->user()->role }}</span>
+                    <span class="profile-role">{{ auth()->user()->role === 'operator_admin' ? 'Operator Admin' : str_replace('_', ' ', ucfirst(auth()->user()->role)) }}</span>
                 </span>
                 <span class="profile-avatar"><i class="bi bi-person-fill"></i></span>
             </button>

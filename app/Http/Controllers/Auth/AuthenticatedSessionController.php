@@ -23,6 +23,15 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
         $user = $request->user();
+        if ($user->role === 'operator_admin') {
+            return redirect()->route('operator-admin.dashboard');
+        }
+        if ($user->role === 'super_admin') {
+            return redirect()->route('super-admin.dashboard');
+        }
+        if ($user->role === 'petugas' && $user->onboarding_required) {
+            return redirect()->route($user->profile_completed_at ? 'petugas.onboarding.password' : 'petugas.onboarding.profile');
+        }
         return redirect()->intended($user->role === 'admin' ? route('admin.dashboard') : route('petugas.dashboard'));
     }
 

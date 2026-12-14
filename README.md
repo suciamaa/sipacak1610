@@ -28,7 +28,7 @@ Tidak ada modul PHP Native, halaman `.php` mandiri, koneksi `mysqli`, atau query
 ## Setup lokal
 1. Gunakan PHP 8.2+ beserta ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `xml`, `zip`, `ctype`.
 2. Install Composer 2.
-3. Jalankan `composer install` (folder `vendor` juga disertakan sebagai kemudahan, tetapi Composer tetap dapat digunakan untuk sinkronisasi dependensi).
+3. Jalankan `composer install` untuk memasang seluruh dependensi Laravel dari `composer.lock`.
 4. Salin `.env.example` menjadi `.env`.
 5. Atur `APP_URL`, koneksi MySQL (`DB_*`), dan konfigurasi mail pada `.env`.
 6. Buat database kosong sesuai nama pada `DB_DATABASE`.
@@ -74,3 +74,58 @@ Migration adaptasi: `database/migrations/2026_11_11_000007_add_se2026_assignment
 - Jangan jalankan `migrate:fresh` pada database berisi data.
 - Jalankan migration pada database development terlebih dahulu dan verifikasi hasil PDF serta matching Excel sebelum dipakai operasional.
 - Pengujian sintaks PHP dilakukan pada file aplikasi, migration, seeder, dan route. Pengujian integrasi database dan render PDF perlu dijalankan pada lingkungan lokal dengan ekstensi PHP lengkap dan database tersedia.
+
+
+## Role Operator Admin — pemeriksaan LPD
+
+Role `operator_admin` ditambahkan untuk pemeriksaan LPD secara read-only.
+
+- Jalankan `php artisan migrate` untuk menambahkan role pada ENUM `users.role`.
+- Super Admin dapat membuat akun melalui **Dashboard Super Admin → Akun Operator Admin**.
+- Login Operator Admin diarahkan langsung ke `/operator-admin/dashboard`.
+- Operator Admin hanya memiliki route GET untuk daftar kegiatan, daftar LPD, detail progress, foto, dan unduhan LPD.
+- Daftar Operator Admin membaca progress dan dokumen yang telah tersimpan. Halaman ini tidak menjalankan service generate LPD dan tidak membuat/memperbarui dokumen.
+- Unduhan hanya melayani file PDF yang sudah ada, belum dihapus, dan terhubung ke penugasan pada kegiatan/sub kegiatan yang diminta.
+- Route Admin, Super Admin, dan Petugas tetap dilindungi middleware role masing-masing.
+
+Migration baru: `database/migrations/2026_12_14_000002_add_operator_admin_role.php`.
+
+Untuk deployment, backup database terlebih dahulu lalu jalankan `php artisan migrate` pada lingkungan aplikasi. Jangan menggunakan `migrate:fresh` pada database berisi data.
+
+
+## Pembaruan Role Operator Admin (14 Desember 2026)
+
+### Penerapan pada hosting
+
+1. Backup database dan source code SIPACAK terlebih dahulu.
+2. Unggah dan ekstrak source code pembaruan, tanpa menimpa file `.env` hosting.
+3. Pastikan konfigurasi database pada `.env` tetap mengarah ke database SIPACAK yang benar.
+4. Jalankan migration dari direktori project Laravel:
+
+   ```bash
+   php artisan migrate --force
+   ```
+
+5. Jika aplikasi menggunakan cache route/config/view, bersihkan cache setelah deployment:
+
+   ```bash
+   php artisan optimize:clear
+   ```
+
+6. Buka halaman login dan masuk menggunakan akun Operator Admin di bawah.
+
+### Akun bawaan Operator Admin
+
+- Nama: `Operator Admin`
+- Username: `operatoradmin`
+- Email: `operator.admin@sipacak.local`
+- Password awal: `SIPACAK#Operator2026!`
+- Role: `operator_admin`
+
+Migration provisioning hanya membuat akun jika **username dan email tersebut sama-sama belum digunakan**. Jika salah satunya sudah digunakan akun yang ada tidak diubah dan akun bawaan tidak dibuat. Migration tidak membuat akun duplikat dan tidak menghapus akun saat rollback.
+
+### Batasan akses
+
+Operator Admin hanya memperoleh route GET untuk dashboard, daftar LPD, detail progress, foto dokumentasi, dan unduhan PDF LPD. Route pengelolaan Super Admin untuk membuat akun Operator Admin telah dihapus; akun bawaan diprovisikan melalui migration. Seluruh route Admin, Super Admin, dan Petugas tetap dilindungi middleware role masing-masing.
+
+**Keamanan:** batasi distribusi ZIP dan README karena keduanya memuat kredensial awal. Simpan kredensial tersebut hanya untuk petugas yang berwenang.
