@@ -15,7 +15,7 @@
     <link href="{{ asset('assets/css/app.css') }}?v=20261111-admin-lpd-spacing-auto-v2" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-design.css') }}?v=20261126-design-v16" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-petugas-mobile.css') }}?v=20261125-petugas-mobile-v3" rel="stylesheet">
-    <link href="{{ asset('assets/css/sipacak-profile-menu.css') }}?v=20261118-profile-menu-v2" rel="stylesheet">
+    <link href="{{ asset('assets/css/sipacak-profile-menu.css') }}?v=20261217-profile-avatar-v3" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-orange-theme.css') }}?v=20261127-v2" rel="stylesheet">
 @endunless
     @stack('styles')
@@ -63,7 +63,7 @@
                     <span class="profile-name">{{ auth()->user()->name }}</span>
                     <span class="profile-role">{{ auth()->user()->role }}</span>
                 </span>
-                <span class="profile-avatar"><i class="bi bi-person-fill"></i></span>
+                <span class="profile-avatar">@if(auth()->user()->profile_photo_path)<img src="{{ asset('storage/'.auth()->user()->profile_photo_path) }}" alt="Foto profil">@else<i class="bi bi-person-fill"></i>@endif</span>
             </button>
             <div class="dropdown-menu dropdown-menu-end profile-dropdown">
                 <div class="profile-dropdown-head">

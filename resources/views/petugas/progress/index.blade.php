@@ -48,6 +48,13 @@
     @endif
 </div>
 
+@if(session('status'))
+    <div class="alert alert-success mb-3" role="status">{{ session('status') }}</div>
+@endif
+@if(session('progress_hours_warning'))
+    <div class="alert alert-warning mb-3" role="alert" aria-live="polite"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('progress_hours_warning') }}</div>
+@endif
+
 @if(!$scope && isset($assignedScopes) && $assignedScopes->isNotEmpty())
     <section id="assigned-region-card" class="card p-3 p-lg-4 mb-4 assigned-region-card">
         <div class="mb-3"><h5 class="mb-1">Daftar {{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} Penugasan</h5><p class="text-secondary mb-0">Pilih satu {{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} untuk membuka form progress khusus wilayah tersebut.</p></div>

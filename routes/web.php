@@ -1,13 +1,13 @@
 <?php
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\{AuthenticatedSessionController,RegisteredUserController,PasswordResetOtpController};
+use App\Http\Controllers\Auth\{AuthenticatedSessionController,PasswordResetOtpController};
 use App\Http\Controllers\Admin\{DashboardController as AdminDashboard, PetugasController as AdminPetugasController, KegiatanController, PenugasanController, LpdController, KwitansiController, MonitoringController, SubKegiatanController, SubKegiatanDashboardController};
-use App\Http\Controllers\Petugas\{DashboardController as PetugasDashboard, ProgressController, DokumenController, SubKegiatanController as PetugasSubKegiatanController};
+use App\Http\Controllers\Petugas\{DashboardController as PetugasDashboard, ProgressController, DokumenController, SubKegiatanController as PetugasSubKegiatanController, OnboardingController};
+use App\Http\Controllers\SuperAdmin\{DashboardController as SuperAdminDashboard, PetugasAccountController, PetugasImportController, PeriodeTahunanController, PeriodePetugasController, SkPelaksanaanController};
 
 Route::get('/',fn()=>redirect()->route('login'))->name('home');
 Route::middleware('guest')->group(function(){
  Route::get('/login',[AuthenticatedSessionController::class,'create'])->name('login');Route::post('/login',[AuthenticatedSessionController::class,'store'])->name('login.store');
- Route::get('/register',[RegisteredUserController::class,'create'])->name('register');Route::post('/register',[RegisteredUserController::class,'store'])->name('register.store');
  Route::get('/forgot-password',[PasswordResetOtpController::class,'create'])->name('password.request');
  Route::post('/forgot-password',[PasswordResetOtpController::class,'send'])->middleware('throttle:10,15')->name('password.email');
  Route::get('/verify-reset-otp',[PasswordResetOtpController::class,'showVerify'])->name('password.otp.verify');
@@ -19,7 +19,49 @@ Route::middleware('guest')->group(function(){
 Route::middleware('auth')->group(function(){
  Route::post('/logout',[AuthenticatedSessionController::class,'destroy'])->name('logout');
 //  Route::get('/email/verify',[EmailVerificationController::class,'notice'])->name('verification.notice');Route::get('/email/verify/{id}/{hash}',[EmailVerificationController::class,'verify'])->middleware('signed')->name('verification.verify');Route::post('/email/verification-notification',[EmailVerificationController::class,'resend'])->middleware('throttle:6,1')->name('verification.send');
- Route::get('/dashboard',fn()=>auth()->user()->role==='admin'?redirect()->route('admin.dashboard'):redirect()->route('petugas.dashboard'))->name('dashboard');
+ Route::get('/dashboard', function () {
+  $user = auth()->user();
+  if ($user->role === 'super_admin') return redirect()->route('super-admin.dashboard');
+  if ($user->role === 'admin') return redirect()->route('admin.dashboard');
+  $onboardingPending = (bool) $user->onboarding_required
+   || ($user->profile_completed_at !== null && empty($user->profile_photo_path));
+  if ($user->role === 'petugas' && $onboardingPending) {
+   if (! $user->profile_completed_at) return redirect()->route('petugas.onboarding.profile');
+   if ($user->must_change_password) return redirect()->route('petugas.onboarding.password');
+   return redirect()->route('petugas.onboarding.photo');
+  }
+  return redirect()->route('petugas.dashboard');
+})->name('dashboard');
+
+ Route::get('/petugas/onboarding/profile',[OnboardingController::class,'profile'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.profile');
+ Route::post('/petugas/onboarding/profile',[OnboardingController::class,'updateProfile'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.profile.update');
+ Route::get('/petugas/onboarding/password',[OnboardingController::class,'password'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.password');
+ Route::post('/petugas/onboarding/password',[OnboardingController::class,'updatePassword'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.password.update');
+ Route::get('/petugas/onboarding/photo',[OnboardingController::class,'photo'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.photo');
+ Route::post('/petugas/onboarding/photo',[OnboardingController::class,'updatePhoto'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.photo.update');
+
+ Route::middleware(['role:super_admin'])->prefix('super-admin')->name('super-admin.')->group(function () {
+  Route::get('/dashboard',SuperAdminDashboard::class)->name('dashboard');
+  Route::get('/petugas',[PetugasAccountController::class,'index'])->name('petugas.index');
+  Route::get('/periode',[PeriodeTahunanController::class,'index'])->name('periode.index');
+  Route::post('/periode',[PeriodeTahunanController::class,'store'])->name('periode.store');
+  Route::get('/periode/{periode}',[PeriodeTahunanController::class,'show'])->name('periode.show');
+  Route::get('/periode/{periode}/sk',[SkPelaksanaanController::class,'index'])->name('periode.sk.index');
+  Route::get('/periode/{periode}/sk/create',[SkPelaksanaanController::class,'create'])->name('periode.sk.create');
+  Route::post('/periode/{periode}/sk',[SkPelaksanaanController::class,'store'])->name('periode.sk.store');
+  Route::get('/periode/{periode}/sk/{sk}',[SkPelaksanaanController::class,'show'])->name('periode.sk.show');
+  Route::get('/periode/{periode}/sk/{sk}/edit',[SkPelaksanaanController::class,'edit'])->name('periode.sk.edit');
+  Route::put('/periode/{periode}/sk/{sk}',[SkPelaksanaanController::class,'update'])->name('periode.sk.update');
+  Route::delete('/periode/{periode}/sk/{sk}',[SkPelaksanaanController::class,'destroy'])->name('periode.sk.destroy');
+  Route::get('/periode/{periode}/sk/{sk}/pdf',[SkPelaksanaanController::class,'pdf'])->name('periode.sk.pdf');
+  Route::get('/periode/{periode}/petugas/{petugas}/edit',[PeriodePetugasController::class,'edit'])->name('periode.petugas.edit');
+  Route::put('/periode/{periode}/petugas/{petugas}',[PeriodePetugasController::class,'update'])->name('periode.petugas.update');
+  Route::delete('/periode/{periode}/petugas/{petugas}',[PeriodePetugasController::class,'destroy'])->name('periode.petugas.destroy');
+  Route::get('/periode/{periode}/import/{jenis}',[PetugasImportController::class,'create'])->whereIn('jenis',['mitra','organik'])->name('import.create');
+  Route::get('/periode/{periode}/import/{jenis}/template',[PetugasImportController::class,'template'])->whereIn('jenis',['mitra','organik'])->name('import.template');
+  Route::post('/periode/{periode}/import/{jenis}/preview',[PetugasImportController::class,'preview'])->whereIn('jenis',['mitra','organik'])->name('import.preview');
+  Route::post('/periode/{periode}/import/{jenis}/confirm',[PetugasImportController::class,'confirm'])->whereIn('jenis',['mitra','organik'])->name('import.confirm');
+ });
  Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function(){
   Route::get('/dashboard',AdminDashboard::class)->name('dashboard');
   Route::get('/petugas',[AdminPetugasController::class,'index'])->name('petugas.index');
@@ -35,10 +77,10 @@ Route::middleware('auth')->group(function(){
   Route::get('/kegiatan/{kegiatan}/penugasan/create',[PenugasanController::class,'create'])->name('penugasan.create');Route::post('/kegiatan/{kegiatan}/penugasan',[PenugasanController::class,'store'])->name('penugasan.store');Route::get('/penugasan/{penugasan}/edit',[PenugasanController::class,'edit'])->name('penugasan.edit');Route::put('/penugasan/{penugasan}',[PenugasanController::class,'update'])->name('penugasan.update');Route::delete('/penugasan/{penugasan}',[PenugasanController::class,'destroy'])->name('penugasan.destroy');
   Route::get('/kegiatan/{kegiatan}/lpd',[LpdController::class,'index'])->name('lpd.index');Route::get('/kegiatan/{kegiatan}/lpd/progress/{progress}',[LpdController::class,'showProgress'])->name('lpd.progress.show');Route::get('/kegiatan/{kegiatan}/lpd/progress/{progress}/photo/{photo}',[LpdController::class,'progressPhoto'])->name('lpd.progress.photo');Route::get('/kegiatan/{kegiatan}/lpd/{document}/download',[LpdController::class,'download'])->name('lpd.download');Route::post('/kegiatan/{kegiatan}/lpd/generate/{progress}',[LpdController::class,'generate'])->name('lpd.generate');
   
-  Route::delete('/kegiatan/{kegiatan}/lpd/{document}',[LpdController::class,'destroy'])->name('lpd.destroy');Route::get('/penugasan/{penugasan}/progress/{progress}/edit',[ProgressController::class,'edit'])->name('progress.edit');Route::put('/penugasan/{penugasan}/progress/{progress}',[ProgressController::class,'update'])->name('progress.update');Route::get('/kegiatan/{kegiatan}/kwitansi',[KwitansiController::class,'index'])->name('kwitansi.index');Route::get('/kegiatan/{kegiatan}/kwitansi/template',[KwitansiController::class,'template'])->name('kwitansi.template');Route::post('/kegiatan/{kegiatan}/kwitansi/import',[KwitansiController::class,'import'])->name('kwitansi.import');Route::post('/kegiatan/{kegiatan}/kwitansi/generate/{progress}',[KwitansiController::class,'generate'])->name('kwitansi.generate');
+  Route::delete('/kegiatan/{kegiatan}/lpd/{document}',[LpdController::class,'destroy'])->name('lpd.destroy');Route::get('/penugasan/{penugasan}/wilayah/desa',[ProgressController::class,'desaOptions'])->name('progress.wilayah.desa');Route::get('/penugasan/{penugasan}/wilayah/blok-sensus',[ProgressController::class,'blokSensusOptions'])->name('progress.wilayah.blok-sensus');Route::get('/penugasan/{penugasan}/wilayah/desa/{desa}/sls',[ProgressController::class,'slsOptions'])->name('progress.wilayah.sls');Route::get('/penugasan/{penugasan}/progress/{progress}/edit',[ProgressController::class,'edit'])->name('progress.edit');Route::put('/penugasan/{penugasan}/progress/{progress}',[ProgressController::class,'update'])->name('progress.update');Route::get('/kegiatan/{kegiatan}/kwitansi',[KwitansiController::class,'index'])->name('kwitansi.index');Route::get('/kegiatan/{kegiatan}/kwitansi/template',[KwitansiController::class,'template'])->name('kwitansi.template');Route::post('/kegiatan/{kegiatan}/kwitansi/import',[KwitansiController::class,'import'])->name('kwitansi.import');Route::post('/kegiatan/{kegiatan}/kwitansi/generate/{progress}',[KwitansiController::class,'generate'])->name('kwitansi.generate');
   Route::get('/kegiatan/{kegiatan}/monitoring',[MonitoringController::class,'index'])->name('monitoring.index');Route::get('/kegiatan/{kegiatan}/monitoring/petugas/{penugasan}',[MonitoringController::class,'show'])->name('monitoring.show');Route::put('/kegiatan/{kegiatan}/monitoring/detail/{detail}',[MonitoringController::class,'updateDetail'])->name('monitoring.detail.update');Route::get('/kegiatan/{kegiatan}/monitoring/file/{document}',[MonitoringController::class,'file'])->name('monitoring.file');Route::get('/kegiatan/{kegiatan}/monitoring/preview/{document}',[MonitoringController::class,'preview'])->name('monitoring.preview');
  });
- Route::middleware(['role:petugas'])->prefix('petugas')->name('petugas.')->group(function(){
+ Route::middleware(['role:petugas', 'petugas.onboarding'])->prefix('petugas')->name('petugas.')->group(function(){
   Route::get('/dashboard',PetugasDashboard::class)->name('dashboard');Route::get('/kegiatan/{kegiatan}/sub-kegiatan',[PetugasSubKegiatanController::class,'index'])->name('sub-kegiatan.index');Route::get('/penugasan/{penugasan}/progress',[ProgressController::class,'index'])->name('progress.index');Route::get('/penugasan/{penugasan}/wilayah/desa',[ProgressController::class,'desaOptions'])->name('progress.wilayah.desa');Route::get('/penugasan/{penugasan}/wilayah/blok-sensus',[ProgressController::class,'blokSensusOptions'])->name('progress.wilayah.blok-sensus');Route::get('/penugasan/{penugasan}/wilayah/desa/{desa}/sls',[ProgressController::class,'slsOptions'])->name('progress.wilayah.sls');Route::get('/penugasan/{penugasan}/progress/create',[ProgressController::class,'create'])->name('progress.create');Route::post('/penugasan/{penugasan}/progress',[ProgressController::class,'store'])->name('progress.store');Route::get('/penugasan/{penugasan}/progress/{progress}/edit',[ProgressController::class,'edit'])->name('progress.edit');Route::put('/penugasan/{penugasan}/progress/{progress}',[ProgressController::class,'update'])->name('progress.update');Route::delete('/penugasan/{penugasan}/progress/{progress}',[ProgressController::class,'destroy'])->name('progress.destroy');Route::get('/penugasan/{penugasan}/dokumentasi/{document}',[ProgressController::class,'documentation'])->name('progress.documentation');Route::get('/penugasan/{penugasan}/documents',[DokumenController::class,'index'])->name('documents.index');Route::get('/penugasan/{penugasan}/documents/lpd/{document}',[DokumenController::class,'lpd'])->name('documents.lpd');Route::get('/penugasan/{penugasan}/documents/kwitansi/{document}',[DokumenController::class,'kwitansi'])->name('documents.kwitansi');Route::get('/penugasan/{penugasan}/documents/download/{type}',[DokumenController::class,'download'])->whereIn('type',['lpd','kwitansi'])->name('documents.download');
  });
 });

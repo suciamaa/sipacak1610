@@ -20,5 +20,4 @@
     </div>
     <button class="au-btn" type="submit">Masuk</button>
 </form>
-<div class="au-alt">Belum punya akun? <a href="{{ route('register') }}">Daftar</a></div>
 @endsection

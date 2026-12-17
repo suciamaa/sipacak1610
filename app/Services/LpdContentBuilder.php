@@ -248,7 +248,7 @@ class LpdContentBuilder
                 continue;
             }
             $entry['problems'] = $problemParts
-                ? 'Permasalahan yang dihadapi yaitu ' . $this->joinNatural($problemParts) . '.'
+                ? $this->joinNatural($problemParts) . '.'
                 : '';
             $entry['solution'] = implode("\n", $solutions);
             break;
@@ -498,11 +498,12 @@ class LpdContentBuilder
         }
 
         $problemText = $problems !== []
-            ? 'Permasalahan yang dihadapi yaitu ' . $this->joinNatural($problems) . '.'
+            ? $this->joinNatural($problems) . '.'
             : '';
         $freeProblem = trim((string) $detail->permasalahan_uraian);
         if ($freeProblem !== '') {
-            $problemText = 'Permasalahan yang dihadapi yaitu ' . rtrim($freeProblem, " \t\n\r.") . '.';
+            $freeProblem = preg_replace('/^Permasalahan yang dihadapi yaitu\s*/iu', '', $freeProblem);
+            $problemText = rtrim($freeProblem, " \t\n\r.") . (trim($freeProblem) !== '' ? '.' : '');
         }
 
         $start = $this->minutes($detail->jam_mulai);
